@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер+ — Швидка конвертація файлів та документів у браузері</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Mammoth.js для читання Word (.docx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <!-- html2pdf.js (включає html2canvas + jsPDF для генерації PDF з підтримкою кирилиці) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- PDF.js для читання та рендерингу PDF у зображення/текст -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .drop-zone-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.01);
+        }
+        /* Стилізація повзунка якості */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.3);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Стилі для рендеру документів A4 у PDF */
+        .pdf-doc-surface {
+            font-family: 'Inter', 'Arial', sans-serif;
+            color: #1e293b;
+            background: #ffffff;
+            line-height: 1.6;
+            font-size: 13px;
+            padding: 18mm 16mm;
+            width: 190mm;
+            box-sizing: border-box;
+        }
+        .pdf-doc-surface h1 { font-size: 22px; font-weight: 800; margin: 0 0 12px; color: #0f172a; }
+        .pdf-doc-surface h2 { font-size: 18px; font-weight: 700; margin: 16px 0 8px; color: #0f172a; }
+        .pdf-doc-surface h3 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; color: #1e293b; }
+        .pdf-doc-surface p { margin: 0 0 10px; }
+        .pdf-doc-surface ul, .pdf-doc-surface ol { margin: 0 0 12px 20px; padding: 0; }
+        .pdf-doc-surface ul { list-style-type: disc; }
+        .pdf-doc-surface ol { list-style-type: decimal; }
+        .pdf-doc-surface table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
+        .pdf-doc-surface th, .pdf-doc-surface td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        .pdf-doc-surface th { background: #f1f5f9; font-weight: 700; }
+        .pdf-doc-surface img { max-width: 100%; height: auto; border-radius: 4px; margin: 8px 0; }
+        .pdf-doc-surface pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; white-space: pre-wrap; word-break: break-word; font-family: monospace; font-size: 11.5px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-700">
+
+    <!-- Навігація / Хедер -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-900">Конвертер<span class="text-brand-600">+</span></span>
+            </div>
+            <div class="flex items-center gap-3 text-sm font-medium text-slate-500">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Локально у браузері
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Головний контент -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+
+        <!-- Hero секція -->
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-4 leading-tight">
+                Конвертуйте файли <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-purple-600">миттєво та безпечно</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
+                Word у PDF, PDF у зображення, PNG/JPEG/WEBP, JSON/CSV та Markdown прямо у вашому браузері — без завантаження на сервер
+            </p>
+        </div>
+
+        <!-- Вкладки категорій -->
+        <div class="flex justify-center mb-6 overflow-x-auto pb-1">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-2xl whitespace-nowrap">
+                <button data-tab="all" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                    Всі файли
+                </button>
+                <button data-tab="document" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="file-type" class="w-4 h-4"></i>
+                    Документи (Word / PDF)
+                </button>
+                <button data-tab="image" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    Зображення
+                </button>
+                <button data-tab="data" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    Дані та текст
+                </button>
+            </div>
+        </div>
+
+        <!-- Зона Drag and Drop -->
+        <div id="dropZone" class="bg-white border-2 border-dashed border-slate-300 rounded-3xl p-8 sm:p-12 text-center transition-all duration-200 shadow-sm hover:border-brand-400 hover:bg-slate-50/50 cursor-pointer relative group">
+            <input type="file" id="fileInput" multiple class="hidden" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.json,.csv,.txt,.md,.html,.htm">
+
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-inner">
+                <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-2">
+                Перетягніть файли сюди або натисніть для вибору
+            </h2>
+            <p class="text-sm text-slate-500 mb-6 max-w-lg mx-auto">
+                Документи (<span class="font-semibold text-slate-700">DOCX, PDF</span>), зображення (<span class="font-semibold text-slate-700">PNG, JPEG, WEBP, BMP</span>) та дані/текст (<span class="font-semibold text-slate-700">JSON, CSV, TXT, Markdown, HTML</span>)
+            </p>
+
+            <button type="button" id="selectFilesBtn" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition-all">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                Обрати файли
+            </button>
+        </div>
+
+        <!-- Панель керування списком -->
+        <div id="queueControls" class="hidden mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 fade-in">
+            <div class="flex items-center gap-3">
+                <h3 class="text-lg font-bold text-slate-900">Черга файлів</h3>
+                <span id="fileCountBadge" class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700 text-xs font-bold">0</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="clearAllBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 text-sm font-semibold transition-all shadow-sm">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    Очистити список
+                </button>
+                <button id="convertAllBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-sm font-semibold transition-all shadow-md shadow-brand-600/20">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    Конвертувати все
+                </button>
+            </div>
+        </div>
+
+        <!-- Загальний індикатор прогресу -->
+        <div id="globalProgressContainer" class="hidden mt-4 fade-in">
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <span id="globalProgressLabel">Виконується конвертація...</span>
+                <span id="globalProgressPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="globalProgressBar" class="h-full bg-gradient-to-r from-brand-500 to-purple-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Список файлів -->
+        <div id="fileList" class="mt-5 space-y-4"></div>
+
+        <!-- Блок переваг -->
+        <section class="mt-20 pt-12 border-t border-slate-200/80">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">100% конфіденційність</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Ваші документи Word, PDF та фото ніколи не залишають пристрій. Уся конвертація відбувається локально в пам'яті браузера.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
+                        <i data-lucide="gauge" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Миттєва швидкість</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Жодного очікування на сервери чи черги. Підтримка кирилиці, таблиць, заголовків і списків при експорті у PDF.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Безкоштовно та без лімітів</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Конвертуйте необмежену кількість Word-документів, PDF, зображень та таблиць без реєстрації й водяних знаків.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 <strong>Конвертер+</strong>. Всі права захищено.</p>
+            <p>Працює повністю на стороні клієнта (Mammoth.js, html2pdf.js, PDF.js, Canvas).</p>
+        </div>
+    </footer>
+
+    <!-- Модальне вікно попереднього перегляду -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-lg" id="previewModalTitle">Попередній перегляд</h3>
+                    <p class="text-xs text-slate-500" id="previewModalSubtitle">Порівняння результату до та після конвертації</p>
+                </div>
+                <button id="closePreviewModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="previewModalBody" class="p-6 overflow-y-auto flex-grow bg-slate-50">
+                <!-- Контент вставляється динамічно -->
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-3">
+                <button id="closePreviewModalBtn" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                    Закрити
+                </button>
+                <a id="previewDownloadBtn" href="#" download class="hidden inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Завантажити
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Сповіщення (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Ініціалізація іконок
+        lucide.createIcons();
+
+        // Стан додатку
+        let filesState = [];
+        let activeTab = 'all';
+
+        // DOM елементи
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const selectFilesBtn = document.getElementById('selectFilesBtn');
+        const fileListEl = document.getElementById('fileList');
+        const queueControls = document.getElementById('queueControls');
+        const fileCountBadge = document.getElementById('fileCountBadge');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const convertAllBtn = document.getElementById('convertAllBtn');
+        const globalProgressContainer = document.getElementById('globalProgressContainer');
+        const globalProgressBar = document.getElementById('globalProgressBar');
+        const globalProgressPercent = document.getElementById('globalProgressPercent');
+        const globalProgressLabel = document.getElementById('globalProgressLabel');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+
+        // Модалка прев'ю
+        const previewModal = document.getElementById('previewModal');
+        const previewModalTitle = document.getElementById('previewModalTitle');
+        const previewModalSubtitle = document.getElementById('previewModalSubtitle');
+        const previewModalBody = document.getElementById('previewModalBody');
+        const previewDownloadBtn = document.getElementById('previewDownloadBtn');
+
+        // Підтримувані цільові формати
+        const IMAGE_FORMATS = ['png', 'jpeg', 'webp', 'bmp', 'pdf'];
+        const DOCX_FORMATS = ['pdf', 'html', 'txt', 'md'];
+        const PDF_FORMATS = ['png', 'jpeg', 'txt'];
+        const DATA_FORMATS = ['json', 'csv', 'txt', 'html', 'pdf'];
+
+        // Функція показу Toast-сповіщень
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 text-white',
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto fade-in`;
+            toast.textContent = message;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3400);
+        }
+
+        // Форматування розміру файлу
+        function formatBytes(bytes, decimals = 1) {
+            if (!bytes || bytes === 0) return '0 Б';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Б', 'КБ', 'МБ', 'ГБ'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+
+        function detectCategory(file) {
+            const ext = getFileExtension(file.name);
+            if (ext === 'docx' || ext === 'pdf') return 'document';
+            if (file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'bmp'].includes(ext)) return 'image';
+            if (['json', 'csv', 'txt', 'md', 'html', 'htm'].includes(ext) || file.type.startsWith('text/') || file.type === 'application/json') return 'data';
+            return 'unknown';
+        }
+
+        function getTargetFormatsForItem(item) {
+            if (item.originalExt === 'docx') return DOCX_FORMATS;
+            if (item.originalExt === 'pdf') return PDF_FORMATS;
+            if (item.category === 'image') return IMAGE_FORMATS;
+            return DATA_FORMATS;
+        }
+
+        // Обробка перемикання вкладок
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                tabBtns.forEach(b => {
+                    b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    b.classList.add('text-slate-600');
+                });
+                btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.remove('text-slate-600');
+                renderFileList();
+            });
+        });
+
+        // Події Drag & Drop та вибору файлів
+        selectFilesBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drop-zone-active');
+        });
+
+        ['dragleave', 'dragend'].forEach(evt => {
+            dropZone.addEventListener(evt, () => dropZone.classList.remove('drop-zone-active'));
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drop-zone-active');
+            if (e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFiles(e.target.files);
+                fileInput.value = '';
+            }
+        });
+
+        // Додавання файлів у стан
+        function handleFiles(fileList) {
+            let added = 0;
+            Array.from(fileList).forEach(file => {
+                const category = detectCategory(file);
+                if (category === 'unknown') {
+                    showToast(`Непідтримуваний формат: ${file.name}`, 'warning');
+                    return;
+                }
+
+                const ext = getFileExtension(file.name);
+                const id = 'f_' + Math.random().toString(36).substring(2, 10);
+
+                // Автоматичний підбір формату за замовчуванням
+                let defaultTarget = 'pdf';
+                if (ext === 'docx') {
+                    defaultTarget = 'pdf';
+                } else if (ext === 'pdf') {
+                    defaultTarget = 'png';
+                } else if (category === 'image') {
+                    const normExt = ext === 'jpg' ? 'jpeg' : ext;
+                    defaultTarget = ['png', 'jpeg', 'webp', 'pdf'].find(f => f !== normExt) || 'png';
+                } else {
+                    if (ext === 'md') defaultTarget = 'pdf';
+                    else if (ext === 'html' || ext === 'htm') defaultTarget = 'pdf';
+                    else if (ext === 'json') defaultTarget = 'csv';
+                    else if (ext === 'csv') defaultTarget = 'json';
+                    else defaultTarget = 'pdf';
+                }
+
+                const item = {
+                    id,
+                    file,
+                    name: file.name,
+                    originalExt: ext,
+                    originalSize: file.size,
+                    category,
+                    targetFormat: defaultTarget,
+                    status: 'idle',
+                    errorMsg: '',
+                    // Для зображень
+                    quality: 85,
+                    origWidth: null,
+                    origHeight: null,
+                    width: '',
+                    height: '',
+                    keepAspect: true,
+                    origUrl: null,
+                    // Для PDF -> зображення
+                    pdfPageMode: 'first', // 'first' або 'all' (склеєні сторінки)
+                    // Результат
+                    resultBlob: null,
+                    resultUrl: null,
+                    resultSize: null,
+                    resultTextPreview: null,
+                    origTextPreview: null,
+                    resultIsImage: false,
+                    resultIsPdf: false,
+                    resultFilename: ''
+                };
+
+                if (category === 'image') {
+                    item.origUrl = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = () => {
+                        item.origWidth = img.width;
+                        item.origHeight = img.height;
+                        item.width = img.width;
+                        item.height = img.height;
+                        renderFileList();
+                    };
+                    img.src = item.origUrl;
+                }
+
+                filesState.push(item);
+                added++;
+            });
+
+            if (added > 0) {
+                showToast(`Додано файлів: ${added}`, 'success');
+                renderFileList();
+            }
+        }
+
+        // Очистити все
+        clearAllBtn.addEventListener('click', () => {
+            filesState.forEach(item => {
+                if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+                if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            });
+            filesState = [];
+            globalProgressContainer.classList.add('hidden');
+            renderFileList();
+            showToast('Список очищено', 'info');
+        });
+
+        // Конвертувати все
+        convertAllBtn.addEventListener('click', async () => {
+            const toConvert = filesState.filter(f => activeTab === 'all' || f.category === activeTab);
+            if (!toConvert.length) return;
+
+            globalProgressContainer.classList.remove('hidden');
+            let completed = 0;
+
+            for (const item of toConvert) {
+                globalProgressLabel.textContent = `Конвертація: ${item.name} (${completed + 1}/${toConvert.length})`;
+                await convertItem(item.id);
+                completed++;
+                const pct = Math.round((completed / toConvert.length) * 100);
+                globalProgressBar.style.width = `${pct}%`;
+                globalProgressPercent.textContent = `${pct}%`;
+            }
+
+            globalProgressLabel.textContent = 'Усі файли успішно оброблено!';
+            showToast('Пакетну конвертацію завершено', 'success');
+            setTimeout(() => {
+                globalProgressContainer.classList.add('hidden');
+                globalProgressBar.style.width = '0%';
+            }, 2500);
+        });
+
+        // Рендер списку файлів
+        function renderFileList() {
+            const filtered = filesState.filter(f => activeTab === 'all' || f.category === activeTab);
+            fileCountBadge.textContent = filesState.length;
+
+            if (filesState.length === 0) {
+                queueControls.classList.add('hidden');
+                fileListEl.innerHTML = '';
+                return;
+            }
+
+            queueControls.classList.remove('hidden');
+            fileListEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                fileListEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">
+                        У цій категорії поки немає файлів. Перетягніть файли вище або перемкніть вкладку на «Всі файли».
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 transition-all hover:shadow-md fade-in';
+
+                const isImg = item.category === 'image';
+                const isDocx = item.originalExt === 'docx';
+                const isPdf = item.originalExt === 'pdf';
+                const formats = getTargetFormatsForItem(item);
+                const showQuality = isImg && (item.targetFormat === 'jpeg' || item.targetFormat === 'webp');
+
+                // Іконка або прев'ю мініатюри
+                let thumbHtml = '';
+                if (isImg && item.origUrl) {
+                    thumbHtml = `<img src="${item.origUrl}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100">`;
+                } else if (isDocx) {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex flex-col items-center justify-center flex-shrink-0 border border-blue-100 font-extrabold text-[10px]">
+                                    <i data-lucide="file-text" class="w-5 h-5 mb-0.5"></i>DOCX
+                                 </div>`;
+                } else if (isPdf) {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex flex-col items-center justify-center flex-shrink-0 border border-rose-100 font-extrabold text-[10px]">
+                                    <i data-lucide="file" class="w-5 h-5 mb-0.5"></i>PDF
+                                 </div>`;
+                } else {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0 border border-brand-100">
+                                    <i data-lucide="file-code" class="w-6 h-6"></i>
+                                 </div>`;
+                }
+
+                // Бейдж статусу / різниці розмірів
+                let statusHtml = '';
+                if (item.status === 'converting') {
+                    statusHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600"><i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Конвертація...</span>`;
+                } else if (item.status === 'done') {
+                    const diffPct = item.originalSize > 0 ? Math.round(((item.resultSize - item.originalSize) / item.originalSize) * 100) : 0;
+                    const diffColor = diffPct <= 0 ? 'text-emerald-600 bg-emerald-50 border-emerald-100' : 'text-amber-600 bg-amber-50 border-amber-100';
+                    const diffSign = diffPct > 0 ? '+' : '';
+                    statusHtml = `
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-semibold text-emerald-600 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Готово</span>
+                            <span class="text-slate-400">•</span>
+                            <span class="font-medium text-slate-700">${formatBytes(item.originalSize)} → <strong>${formatBytes(item.resultSize)}</strong></span>
+                            <span class="px-1.5 py-0.5 rounded-md border font-semibold ${diffColor}">${diffSign}${diffPct}%</span>
+                        </div>`;
+                } else if (item.status === 'error') {
+                    statusHtml = `<span class="text-xs font-semibold text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> ${item.errorMsg}</span>`;
+                } else {
+                    statusHtml = `<span class="text-xs text-slate-500">${formatBytes(item.originalSize)} ${item.origWidth ? `• ${item.origWidth}×${item.origHeight} px` : ''}</span>`;
+                }
+
+                // Налаштування зображення
+                const imageSettingsHtml = isImg && item.targetFormat !== 'pdf' ? `
+                    <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                        <div class="sm:col-span-5 ${showQuality ? '' : 'opacity-40 pointer-events-none'}">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                                <span>Якість (${item.targetFormat.toUpperCase()})</span>
+                                <span class="text-brand-600">${item.quality}%</span>
+                            </div>
+                            <input type="range" min="10" max="100" value="${item.quality}"
+                                onchange="updateItemQuality('${item.id}', this.value)"
+                                oninput="this.previousElementSibling.lastElementChild.textContent = this.value + '%'"
+                                class="w-full">
+                        </div>
+                        <div class="sm:col-span-7 flex flex-wrap items-center gap-2 sm:justify-end">
+                            <span class="text-xs font-semibold text-slate-600 mr-1">Розмір (px):</span>
+                            <input type="number" min="1" max="10000" value="${item.width}" placeholder="Ш"
+                                onchange="updateItemSize('${item.id}', 'width', this.value)"
+                                class="w-20 px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                            <button type="button" onclick="toggleAspect('${item.id}')" title="Зберігати пропорції"
+                                class="p-1.5 rounded-lg border transition-colors ${item.keepAspect ? 'bg-brand-50 border-brand-200 text-brand-600' : 'bg-slate-50 border-slate-200 text-slate-400'}">
+                                <i data-lucide="${item.keepAspect ? 'link' : 'unlink'}" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <input type="number" min="1" max="10000" value="${item.height}" placeholder="В"
+                                onchange="updateItemSize('${item.id}', 'height', this.value)"
+                                class="w-20 px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                        </div>
+                    </div>
+                ` : '';
+
+                // Налаштування для PDF -> зображення
+                const pdfSettingsHtml = isPdf && (item.targetFormat === 'png' || item.targetFormat === 'jpeg') ? `
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-semibold text-slate-600">Сторінки для рендеру:</span>
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                            <button type="button" onclick="updatePdfPageMode('${item.id}', 'first')"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-all ${item.pdfPageMode === 'first' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">
+                                Лише перша
+                            </button>
+                            <button type="button" onclick="updatePdfPageMode('${item.id}', 'all')"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-all ${item.pdfPageMode === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">
+                                Усі сторінки (довге фото)
+                            </button>
+                        </div>
+                    </div>
+                ` : '';
+
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            ${thumbHtml}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-slate-900 truncate" title="${item.name}">${item.name}</p>
+                                <div class="mt-1">${statusHtml}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap flex-shrink-0">
+                            <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase">у</span>
+                                <select onchange="updateTargetFormat('${item.id}', this.value)"
+                                    class="bg-transparent text-xs font-bold text-slate-800 uppercase focus:outline-none cursor-pointer">
+                                    ${formats.map(f => `<option value="${f}" ${item.targetFormat === f ? 'selected' : ''}>${f}</option>`).join('')}
+                                </select>
+                            </div>
+
+                            ${item.status === 'done' ? `
+                                <button onclick="openPreview('${item.id}')" title="Переглянути результат"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                    <span class="hidden md:inline">Перегляд</span>
+                                </button>
+                                <a href="${item.resultUrl}" download="${item.resultFilename}"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-sm">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    Завантажити
+                                </a>
+                            ` : `
+                                <button onclick="convertItem('${item.id}')" ${item.status === 'converting' ? 'disabled' : ''}
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors shadow-sm">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${item.status === 'converting' ? 'animate-spin' : ''}"></i>
+                                    Конвертувати
+                                </button>
+                            `}
+
+                            <button onclick="removeItem('${item.id}')" title="Видалити"
+                                class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${imageSettingsHtml}
+                    ${pdfSettingsHtml}
+                `;
+
+                fileListEl.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Методи оновлення стану елементів
+        window.updateTargetFormat = (id, format) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.targetFormat = format;
+            if (item.status === 'done') {
+                item.status = 'idle';
+                if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+                item.resultUrl = null;
+            }
+            renderFileList();
+        };
+
+        window.updatePdfPageMode = (id, mode) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.pdfPageMode = mode;
+            if (item.status === 'done') item.status = 'idle';
+            renderFileList();
+        };
+
+        window.updateItemQuality = (id, val) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.quality = parseInt(val, 10);
+            if (item.status === 'done') item.status = 'idle';
+        };
+
+        window.toggleAspect = (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.keepAspect = !item.keepAspect;
+            renderFileList();
+        };
+
+        window.updateItemSize = (id, dim, val) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item || !item.origWidth || !item.origHeight) return;
+            const num = parseInt(val, 10);
+            if (isNaN(num) || num <= 0) return;
+
+            if (dim === 'width') {
+                item.width = num;
+                if (item.keepAspect) item.height = Math.round((num / item.origWidth) * item.origHeight);
+            } else {
+                item.height = num;
+                if (item.keepAspect) item.width = Math.round((num / item.origHeight) * item.origWidth);
+            }
+            if (item.status === 'done') item.status = 'idle';
+            renderFileList();
+        };
+
+        window.removeItem = (id) => {
+            const idx = filesState.findIndex(f => f.id === id);
+            if (idx === -1) return;
+            const item = filesState[idx];
+            if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+            if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            filesState.splice(idx, 1);
+            renderFileList();
+        };
+
+        // Головний маршрутизатор конвертації
+        window.convertItem = async (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+
+            item.status = 'converting';
+            item.errorMsg = '';
+            item.resultIsImage = false;
+            item.resultIsPdf = false;
+            renderFileList();
+
+            await new Promise(r => setTimeout(r, 80));
+
+            try {
+                if (item.originalExt === 'docx') {
+                    await convertDocxFile(item);
+                } else if (item.originalExt === 'pdf') {
+                    await convertPdfFile(item);
+                } else if (item.category === 'image') {
+                    if (item.targetFormat === 'pdf') {
+                        await convertImageToPdf(item);
+                    } else {
+                        await convertImage(item);
+                    }
+                } else {
+                    await convertDataFile(item);
+                }
+                item.status = 'done';
+            } catch (err) {
+                console.error(err);
+                item.status = 'error';
+                item.errorMsg = err.message || 'Помилка конвертації';
+                showToast(`Помилка: ${item.name} — ${item.errorMsg}`, 'error');
+            }
+            renderFileList();
+        };
+
+        // Допоміжна функція: HTML -> PDF Blob через html2pdf.js (підтримує кирилицю)
+        async function htmlToPdfBlob(htmlInnerContent, filename) {
+            if (!window.html2pdf) throw new Error('Бібліотека html2pdf.js не завантажена');
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'fixed';
+            wrapper.style.left = '-9999px';
+            wrapper.style.top = '0';
+            wrapper.innerHTML = `<div class="pdf-doc-surface">${htmlInnerContent}</div>`;
+            document.body.appendChild(wrapper);
+
+            try {
+                const target = wrapper.firstElementChild;
+                const opt = {
+                    margin: 0,
+                    filename: filename,
+                    image: { type: 'jpeg', quality: 0.96 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                };
+                const pdfBlob = await html2pdf().set(opt).from(target).outputPdf('blob');
+                return pdfBlob;
+            } finally {
+                document.body.removeChild(wrapper);
+            }
+        }
+
+        function setItemResult(item, blob, ext, { isImage = false, isPdf = false, textPreview = null } = {}) {
+            if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            item.resultBlob = blob;
+            item.resultSize = blob.size;
+            item.resultUrl = URL.createObjectURL(blob);
+            item.resultIsImage = isImage;
+            item.resultIsPdf = isPdf;
+            item.resultTextPreview = textPreview;
+            const baseName = item.name.replace(/\.[^/.]+$/, '');
+            item.resultFilename = `${baseName}.${ext === 'jpeg' ? 'jpg' : ext}`;
+        }
+
+        // 1. Конвертація Word (.docx) -> PDF / HTML / TXT / Markdown
+        async function convertDocxFile(item) {
+            if (!window.mammoth) throw new Error('Бібліотека mammoth.js не завантажена');
+            const arrayBuffer = await item.file.arrayBuffer();
+            const dst = item.targetFormat;
+
+            const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+            const rawHtml = htmlResult.value || '<p>(Порожній документ)</p>';
+            const rawTextResult = await mammoth.extractRawText({ arrayBuffer });
+            const rawText = (rawTextResult.value || '').trim();
+            item.origTextPreview = rawText;
+
+            if (dst === 'pdf') {
+                const pdfBlob = await htmlToPdfBlob(rawHtml, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+                setItemResult(item, pdfBlob, 'pdf', { isPdf: true, textPreview: rawText });
+            } else if (dst === 'html') {
+                const fullHtml = `<!DOCTYPE html>\n<html lang="uk">\n<head>\n<meta charset="UTF-8">\n<title>${escapeHtml(item.name)}</title>\n<style>body{font-family:Inter,Arial,sans-serif;max-width:800px;margin:2rem auto;padding:0 1.25rem;line-height:1.65;color:#1e293b}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:8px}img{max-width:100%}</style>\n</head>\n<body>\n${rawHtml}\n</body>\n</html>`;
+                setItemResult(item, new Blob([fullHtml], { type: 'text/html;charset=utf-8' }), 'html', { textPreview: fullHtml });
+            } else if (dst === 'md') {
+                const md = htmlToMarkdown(rawHtml);
+                setItemResult(item, new Blob([md], { type: 'text/markdown;charset=utf-8' }), 'md', { textPreview: md });
+            } else {
+                setItemResult(item, new Blob([rawText], { type: 'text/plain;charset=utf-8' }), 'txt', { textPreview: rawText });
+            }
+        }
+
+        // Простий конвертер HTML -> Markdown для .docx -> .md
+        function htmlToMarkdown(html) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            function walk(node) {
+                if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+                if (node.nodeType !== Node.ELEMENT_NODE) return '';
+                const tag = node.tagName.toLowerCase();
+                const inner = Array.from(node.childNodes).map(walk).join('');
+                switch (tag) {
+                    case 'h1': return `\n# ${inner.trim()}\n\n`;
+                    case 'h2': return `\n## ${inner.trim()}\n\n`;
+                    case 'h3': return `\n### ${inner.trim()}\n\n`;
+                    case 'p': return `${inner.trim()}\n\n`;
+                    case 'strong': case 'b': return `**${inner}**`;
+                    case 'em': case 'i': return `*${inner}*`;
+                    case 'li': return `- ${inner.trim()}\n`;
+                    case 'ul': case 'ol': return `${inner}\n`;
+                    case 'br': return '\n';
+                    case 'a': return `[${inner}](${node.getAttribute('href') || ''})`;
+                    default: return inner;
+                }
+            }
+            return walk(doc.body).replace(/\n{3,}/g, '\n\n').trim();
+        }
+
+        // 2. Конвертація PDF -> PNG / JPEG / TXT
+        async function convertPdfFile(item) {
+            if (!window.pdfjsLib) throw new Error('Бібліотека PDF.js не завантажена');
+            const arrayBuffer = await item.file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const dst = item.targetFormat;
+
+            if (dst === 'txt') {
+                let fullText = '';
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(t => t.str).join(' ');
+                    fullText += `--- Сторінка ${p} ---\n${pageText}\n\n`;
+                }
+                const clean = fullText.trim();
+                item.origTextPreview = `PDF документ (${pdf.numPages} стор.)`;
+                setItemResult(item, new Blob([clean], { type: 'text/plain;charset=utf-8' }), 'txt', { textPreview: clean });
+                return;
+            }
+
+            // Рендер сторінок у Canvas (PNG / JPEG)
+            const pagesToRender = item.pdfPageMode === 'all' ? pdf.numPages : 1;
+            const scale = 1.6;
+            const renderedCanvases = [];
+            let totalHeight = 0;
+            let maxWidth = 0;
+
+            for (let p = 1; p <= pagesToRender; p++) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale });
+                const c = document.createElement('canvas');
+                c.width = viewport.width;
+                c.height = viewport.height;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                renderedCanvases.push(c);
+                totalHeight += c.height;
+                maxWidth = Math.max(maxWidth, c.width);
+            }
+
+            const finalCanvas = document.createElement('canvas');
+            finalCanvas.width = maxWidth;
+            finalCanvas.height = totalHeight;
+            const fctx = finalCanvas.getContext('2d');
+            fctx.fillStyle = '#FFFFFF';
+            fctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+            let yOffset = 0;
+            for (const c of renderedCanvases) {
+                fctx.drawImage(c, 0, yOffset);
+                yOffset += c.height;
+            }
+
+            const mime = dst === 'jpeg' ? 'image/jpeg' : 'image/png';
+            const blob = await new Promise((res, rej) =>
+                finalCanvas.toBlob(b => b ? res(b) : rej(new Error('Не вдалося відрендерити PDF')), mime, 0.92)
+            );
+            setItemResult(item, blob, dst, { isImage: true });
+        }
+
+        // 3. Конвертація зображення -> PDF
+        async function convertImageToPdf(item) {
+            const imgHtml = `<div style="text-align:center;"><img src="${item.origUrl}" style="max-width:100%;max-height:255mm;object-fit:contain;" /></div>`;
+            const pdfBlob = await htmlToPdfBlob(imgHtml, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+            setItemResult(item, pdfBlob, 'pdf', { isPdf: true });
+        }
+
+        // 4. Конвертація зображень через HTML5 Canvas
+        function convertImage(item) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const targetW = parseInt(item.width, 10) || img.width;
+                    const targetH = parseInt(item.height, 10) || img.height;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx = canvas.getContext('2d');
+
+                    if (item.targetFormat === 'jpeg' || item.targetFormat === 'bmp') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, targetW, targetH);
+                    }
+
+                    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                    const mimeMap = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp' };
+                    const mime = mimeMap[item.targetFormat] || 'image/png';
+                    const q = (item.targetFormat === 'jpeg' || item.targetFormat === 'webp') ? item.quality / 100 : undefined;
+
+                    if (item.targetFormat === 'bmp') {
+                        const bmpBlob = canvasToBmpBlob(canvas);
+                        setItemResult(item, bmpBlob, 'bmp', { isImage: true });
+                        resolve();
+                        return;
+                    }
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) return reject(new Error('Не вдалося створити зображення'));
+                        setItemResult(item, blob, item.targetFormat, { isImage: true });
+                        resolve();
+                    }, mime, q);
+                };
+                img.onerror = () => reject(new Error('Не вдалося прочитати зображення'));
+                img.src = item.origUrl;
+            });
+        }
+
+        // Власний генератор 24-bit BMP
+        function canvasToBmpBlob(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+            const rowSize = Math.floor((24 * w + 31) / 32) * 4;
+            const pixelArraySize = rowSize * h;
+            const fileSize = 54 + pixelArraySize;
+            const buffer = new ArrayBuffer(fileSize);
+            const view = new DataView(buffer);
+
+            view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+            view.setUint32(2, fileSize, true);
+            view.setUint32(10, 54, true);
+            view.setUint32(14, 40, true);
+            view.setInt32(18, w, true);
+            view.setInt32(22, -h, true);
+            view.setUint16(26, 1, true);
+            view.setUint16(28, 24, true);
+            view.setUint32(34, pixelArraySize, true);
+
+            let pos = 54;
+            for (let y = 0; y < h; y++) {
+                let rowPos = pos;
+                for (let x = 0; x < w; x++) {
+                    const i = (y * w + x) * 4;
+                    view.setUint8(rowPos++, imgData[i + 2]);
+                    view.setUint8(rowPos++, imgData[i + 1]);
+                    view.setUint8(rowPos++, imgData[i]);
+                }
+                pos += rowSize;
+            }
+            return new Blob([buffer], { type: 'image/bmp' });
+        }
+
+        // 5. Конвертація даних та тексту (включно з TXT/MD/HTML/JSON/CSV -> PDF)
+        async function convertDataFile(item) {
+            const text = await item.file.text();
+            item.origTextPreview = text;
+            const srcExt = item.originalExt === 'htm' ? 'html' : item.originalExt;
+            const dst = item.targetFormat;
+
+            if (dst === 'pdf') {
+                let htmlInner = '';
+                if (srcExt === 'md') {
+                    htmlInner = markdownToHtmlBody(text);
+                } else if (srcExt === 'html') {
+                    const doc = new DOMParser().parseFromString(text, 'text/html');
+                    doc.querySelectorAll('script').forEach(el => el.remove());
+                    htmlInner = doc.body.innerHTML;
+                } else {
+                    htmlInner = `<pre>${escapeHtml(text)}</pre>`;
+                }
+                const pdfBlob = await htmlToPdfBlob(htmlInner, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+                setItemResult(item, pdfBlob, 'pdf', { isPdf: true, textPreview: text });
+                return;
+            }
+
+            let output = '';
+            let mime = 'text/plain;charset=utf-8';
+
+            if (srcExt === dst) {
+                output = text;
+            } else if (srcExt === 'json' && dst === 'csv') {
+                output = jsonToCsv(text);
+                mime = 'text/csv;charset=utf-8';
+            } else if (srcExt === 'csv' && dst === 'json') {
+                output = csvToJson(text);
+                mime = 'application/json;charset=utf-8';
+            } else if (srcExt === 'md' && dst === 'html') {
+                output = markdownToHtml(text);
+                mime = 'text/html;charset=utf-8';
+            } else if (srcExt === 'html' && dst === 'txt') {
+                output = htmlToText(text);
+            } else if (dst === 'json') {
+                output = JSON.stringify({ content: text.split(/\r?\n/) }, null, 2);
+                mime = 'application/json;charset=utf-8';
+            } else if (dst === 'csv') {
+                const lines = text.split(/\r?\n/);
+                output = 'row,content\n' + lines.map((l, i) => `${i + 1},"${l.replace(/"/g, '""')}"`).join('\n');
+                mime = 'text/csv;charset=utf-8';
+            } else if (dst === 'html') {
+                output = `<!DOCTYPE html>\n<html lang="uk">\n<head><meta charset="UTF-8"><title>${escapeHtml(item.name)}</title></head>\n<body>\n<pre>${escapeHtml(text)}</pre>\n</body>\n</html>`;
+                mime = 'text/html;charset=utf-8';
+            } else {
+                output = srcExt === 'html' ? htmlToText(text) : text;
+            }
+
+            setItemResult(item, new Blob([output], { type: mime }), dst, { textPreview: output });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function jsonToCsv(jsonStr) {
+            const data = JSON.parse(jsonStr);
+            const arr = Array.isArray(data) ? data : [data];
+            if (!arr.length) return '';
+            const headers = Array.from(new Set(arr.flatMap(obj => typeof obj === 'object' && obj !== null ? Object.keys(obj) : ['value'])));
+            const rows = arr.map(obj => {
+                if (typeof obj !== 'object' || obj === null) return `"${String(obj).replace(/"/g, '""')}"`;
+                return headers.map(h => {
+                    const val = obj[h] === undefined || obj[h] === null ? '' : (typeof obj[h] === 'object' ? JSON.stringify(obj[h]) : String(obj[h]));
+                    return `"${val.replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+            return [headers.join(','), ...rows].join('\n');
+        }
+
+        function csvToJson(csvStr) {
+            const lines = csvStr.trim().split(/\r?\n/);
+            if (lines.length < 1) return '[]';
+            const parseLine = (line) => {
+                const res = [];
+                let cur = '', inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQuotes = !inQuotes;
+                    } else if (ch === ',' && !inQuotes) {
+                        res.push(cur); cur = '';
+                    } else cur += ch;
+                }
+                res.push(cur);
+                return res;
+            };
+            const headers = parseLine(lines[0]).map(h => h.trim());
+            const result = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const vals = parseLine(lines[i]);
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h || `col_${idx + 1}`] = vals[idx] !== undefined ? vals[idx] : ''; });
+                result.push(obj);
+            }
+            return JSON.stringify(result, null, 2);
+        }
+
+        function markdownToHtmlBody(md) {
+            let html = escapeHtml(md);
+            html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+            html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+            html = html.replace(/\*(.*?)\*/gim, '<em>$1</em>');
+            html = html.replace(/`([^`]+)`/gim, '<code>$1</code>');
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/gim, '<a href="$2">$1</a>');
+            html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
+            return html.split('\n\n').map(block => {
+                block = block.trim();
+                if (!block) return '';
+                if (/^<(h[1-6]|ul|li|pre)/.test(block)) return block;
+                return `<p>${block.replace(/\n/g, '<br>')}</p>`;
+            }).join('\n');
+        }
+
+        function markdownToHtml(md) {
+            return `<!DOCTYPE html>\n<html lang="uk">\n<head>\n<meta charset="UTF-8">\n<title>Конвертований Markdown</title>\n<style>body{font-family:Inter,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1e293b}code{background:#f1f5f9;padding:2px 6px;border-radius:4px}</style>\n</head>\n<body>\n${markdownToHtmlBody(md)}\n</body>\n</html>`;
+        }
+
+        function htmlToText(htmlStr) {
+            const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+            doc.querySelectorAll('script, style').forEach(el => el.remove());
+            return (doc.body.textContent || doc.body.innerText || '').trim();
+        }
+
+        // Модальне вікно попереднього перегляду
+        window.openPreview = (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item || item.status !== 'done') return;
+
+            previewModalTitle.textContent = item.name;
+            previewModalSubtitle.textContent = `${item.originalExt.toUpperCase()} (${formatBytes(item.originalSize)}) → ${item.targetFormat.toUpperCase()} (${formatBytes(item.resultSize)})`;
+            previewDownloadBtn.href = item.resultUrl;
+            previewDownloadBtn.download = item.resultFilename;
+            previewDownloadBtn.classList.remove('hidden');
+
+            if (item.resultIsPdf) {
+                previewModalBody.innerHTML = `
+                    <div class="flex flex-col h-[60vh]">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Готовий PDF документ</span>
+                        <iframe src="${item.resultUrl}" class="w-full flex-grow rounded-2xl border border-slate-200 bg-white"></iframe>
+                    </div>
+                `;
+            } else if (item.category === 'image' && item.resultIsImage) {
+                previewModalBody.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">До (${item.originalExt.toUpperCase()} • ${formatBytes(item.originalSize)})</span>
+                            <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-center min-h-[240px] shadow-inner">
+                                <img src="${item.origUrl}" class="max-h-72 w-auto object-contain rounded-lg">
+                            </div>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Після (${item.targetFormat.toUpperCase()} • ${formatBytes(item.resultSize)})</span>
+                            <div class="bg-white border border-brand-200 rounded-2xl p-3 flex items-center justify-center min-h-[240px] shadow-inner">
+                                <img src="${item.resultUrl}" class="max-h-72 w-auto object-contain rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (item.resultIsImage) {
+                previewModalBody.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2 self-start">Результат (${item.targetFormat.toUpperCase()} • ${formatBytes(item.resultSize)})</span>
+                        <div class="bg-white border border-brand-200 rounded-2xl p-3 w-full flex items-center justify-center shadow-inner">
+                            <img src="${item.resultUrl}" class="max-h-[60vh] w-auto object-contain rounded-lg">
+                        </div>
+                    </div>
+                `;
+            } else {
+                const origSnippet = escapeHtml((item.origTextPreview || '').slice(0, 4000));
+                const resSnippet = escapeHtml((item.resultTextPreview || '').slice(0, 4000));
+                previewModalBody.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">До (${item.originalExt.toUpperCase()})</span>
+                            <pre class="bg-white border border-slate-200 rounded-2xl p-4 text-xs font-mono text-slate-700 overflow-auto max-h-80 whitespace-pre-wrap break-words">${origSnippet}</pre>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Після (${item.targetFormat.toUpperCase()})</span>
+                            <pre class="bg-white border border-brand-200 rounded-2xl p-4 text-xs font-mono text-slate-800 overflow-auto max-h-80 whitespace-pre-wrap break-words">${resSnippet}</pre>
+                        </div>
+                    </div>
+                `;
+            }
+
+            previewModal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        const closePreview = () => previewModal.classList.add('hidden');
+        document.getElementById('closePreviewModal').addEventListener('click', closePreview);
+        document.getElementById('closePreviewModalBtn').addEventListener('click', closePreview);
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) closePreview();
+        });
+    </script>
+</body>
+</html>

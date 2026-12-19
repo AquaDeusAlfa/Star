@@ -1,914 +1,1259 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Журнал старости</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<style>
-/* Layout: one narrow column built for a phone in one hand. A sticky tab bar on top, then the active panel. Rows are thumb-sized; the journal table scrolls sideways inside its own box. */
-:root{
-  --bg:#F1F4F9; --surface:#FFFFFF; --surface-2:#E7ECF4; --line:#D3DBE8;
-  --fg:#152033; --fg-2:#56627A; --accent:#1F4FA3; --accent-fg:#FFFFFF; --accent-soft:#DCE7FA;
-  --ok:#1A7A4A; --ok-soft:#D8F0E2; --bad:#B3261E; --bad-soft:#F8DEDB;
-  --warn:#955700; --warn-soft:#F8E7C8; --info:#3A4BB5; --info-soft:#E1E4F9;
-  --muted:#56627A; --muted-soft:#E7ECF4; --on-t:#FFFFFF;
-  --font-body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --radius:10px;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E1523; --surface:#151E31; --surface-2:#1D2840; --line:#2A3856;
-    --fg:#E8EDF7; --fg-2:#9AA7C0; --accent:#8DB2F5; --accent-fg:#0E1523; --accent-soft:#1E2F52;
-    --ok:#5BD08C; --ok-soft:#17352A; --bad:#FF8A80; --bad-soft:#3B1E20;
-    --warn:#F2B35A; --warn-soft:#3A2C12; --info:#9AA8FF; --info-soft:#232A52;
-    --muted:#9AA7C0; --muted-soft:#1D2840; --on-t:#0E1523; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E1523; --surface:#151E31; --surface-2:#1D2840; --line:#2A3856;
-  --fg:#E8EDF7; --fg-2:#9AA7C0; --accent:#8DB2F5; --accent-fg:#0E1523; --accent-soft:#1E2F52;
-  --ok:#5BD08C; --ok-soft:#17352A; --bad:#FF8A80; --bad-soft:#3B1E20;
-  --warn:#F2B35A; --warn-soft:#3A2C12; --info:#9AA8FF; --info-soft:#232A52;
-  --muted:#9AA7C0; --muted-soft:#1D2840; --on-t:#0E1523; color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:15px; line-height:1.45; margin:0;
-  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-block:0 56px;
-}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
-.wrap{max-width:780px;margin:0 auto}
-h1,h2{margin:0;letter-spacing:-.01em;text-wrap:balance}
-h1{font-size:1.65rem;line-height:1.1;font-weight:700;letter-spacing:-.025em}
-h2{font-size:1.05rem;font-weight:700}
-.mono{font-family:var(--font-mono)}
-.sub,.hint{color:var(--fg-2);font-size:.85rem;margin:0}
-.head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding-block:20px 12px}
-.date{font-family:var(--font-mono);font-size:.78rem;color:var(--fg-2);margin-top:6px}
-.sync{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--fg-2)}
-.sync i{width:8px;height:8px;border-radius:50%;background:var(--fg-2);display:block}
-.sync[data-s="saved"] i{background:var(--ok)}
-.sync[data-s="saving"] i{background:var(--warn)}
-.sync[data-s="error"] i{background:var(--bad)}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер+ — Швидка конвертація файлів та документів у браузері</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Mammoth.js для читання Word (.docx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <!-- html2pdf.js (включає html2canvas + jsPDF для генерації PDF з підтримкою кирилиці) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- PDF.js для читання та рендерингу PDF у зображення/текст -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .drop-zone-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.01);
+        }
+        /* Стилізація повзунка якості */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.3);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Стилі для рендеру документів A4 у PDF */
+        .pdf-doc-surface {
+            font-family: 'Inter', 'Arial', sans-serif;
+            color: #1e293b;
+            background: #ffffff;
+            line-height: 1.6;
+            font-size: 13px;
+            padding: 18mm 16mm;
+            width: 190mm;
+            box-sizing: border-box;
+        }
+        .pdf-doc-surface h1 { font-size: 22px; font-weight: 800; margin: 0 0 12px; color: #0f172a; }
+        .pdf-doc-surface h2 { font-size: 18px; font-weight: 700; margin: 16px 0 8px; color: #0f172a; }
+        .pdf-doc-surface h3 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; color: #1e293b; }
+        .pdf-doc-surface p { margin: 0 0 10px; }
+        .pdf-doc-surface ul, .pdf-doc-surface ol { margin: 0 0 12px 20px; padding: 0; }
+        .pdf-doc-surface ul { list-style-type: disc; }
+        .pdf-doc-surface ol { list-style-type: decimal; }
+        .pdf-doc-surface table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
+        .pdf-doc-surface th, .pdf-doc-surface td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        .pdf-doc-surface th { background: #f1f5f9; font-weight: 700; }
+        .pdf-doc-surface img { max-width: 100%; height: auto; border-radius: 4px; margin: 8px 0; }
+        .pdf-doc-surface pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; white-space: pre-wrap; word-break: break-word; font-family: monospace; font-size: 11.5px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-700">
 
-.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;gap:4px;padding-block:8px;border-bottom:1px solid var(--line);overflow-x:auto}
-.tab{flex:1 0 auto;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--radius);background:transparent;color:var(--fg-2);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
-.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
-.panel{padding-block:16px;display:grid;gap:14px;align-content:start}
-.panel[hidden]{display:none}
-
-.tone-ok{--t:var(--ok);--ts:var(--ok-soft)}
-.tone-bad{--t:var(--bad);--ts:var(--bad-soft)}
-.tone-warn{--t:var(--warn);--ts:var(--warn-soft)}
-.tone-info{--t:var(--info);--ts:var(--info-soft)}
-.tone-muted{--t:var(--muted);--ts:var(--muted-soft)}
-
-input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
-textarea{min-height:96px;resize:vertical;line-height:1.45}
-input[type="checkbox"]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-label{display:grid;gap:5px;font-size:.82rem;color:var(--fg-2);font-weight:500}
-label.chk{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--fg)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{min-height:44px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.btn.sm{min-height:36px;padding:0 12px;font-size:.85rem}
-.btn[data-armed]{background:var(--bad);border-color:var(--bad);color:var(--on-t)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
-.card.form{display:grid;gap:12px}
-.note{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;background:var(--info-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}
-.note[hidden]{display:none}
-.note span{flex:1 1 220px}
-.empty{padding:22px 16px;border:1px dashed var(--line);border-radius:12px;color:var(--fg-2);text-align:center}
-.err{margin:0;color:var(--bad);font-size:.85rem}
-
-.sessions{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
-.chip{flex:0 0 auto;display:grid;gap:2px;text-align:left;min-width:128px;max-width:200px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
-.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.chip .d{font-family:var(--font-mono);font-size:.72rem;color:var(--fg-2)}
-.chip .s{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sess-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:flex-start}
-.stats{display:flex;flex-wrap:wrap;gap:8px}
-.stat{display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border-radius:999px;background:var(--ts);color:var(--t);font-weight:600;font-size:.82rem}
-.stat b{font-family:var(--font-mono);font-size:1rem}
-.stat .lbl{font-weight:500;opacity:.9}
-.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.who{display:flex;gap:10px;align-items:baseline;flex:1 1 170px;min-width:0}
-.num{font-family:var(--font-mono);font-size:.74rem;color:var(--fg-2);min-width:1.7em}
-.name{font-weight:600;overflow-wrap:anywhere}
-.grow{flex:1 1 160px}
-.marks{display:flex;gap:6px;flex-wrap:wrap}
-.mark{min-width:48px;height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--t);font-family:var(--font-mono);font-weight:700;font-size:.95rem;cursor:pointer}
-.mark[aria-pressed="true"]{background:var(--t);border-color:var(--t);color:var(--on-t)}
-
-.tablebox{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:68vh}
-.tablebox[hidden]{display:none}
-table{border-collapse:separate;border-spacing:0;font-size:.85rem;min-width:100%}
-th,td{padding:5px 7px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
-th{position:sticky;top:0;background:var(--surface-2);z-index:2;font-weight:600;font-size:.74rem;max-width:110px}
-th .sub{max-width:96px;overflow:hidden;text-overflow:ellipsis;font-size:.68rem}
-td.nm,th.nm{position:sticky;left:0;text-align:left;background:var(--surface);z-index:1;max-width:48vw;overflow:hidden;text-overflow:ellipsis}
-th.nm{z-index:3;background:var(--surface-2)}
-.cell{min-width:36px;height:34px;border:0;border-radius:6px;background:transparent;font-family:var(--font-mono);font-weight:700;color:var(--t,var(--fg-2));cursor:pointer}
-.cell.has{background:var(--ts)}
-.tot{font-family:var(--font-mono);font-weight:700;color:var(--t)}
-
-.cat-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
-.cat-row:last-child{border-bottom:0}
-.cat-row .code{width:64px;text-align:center;font-family:var(--font-mono);font-weight:700}
-.cat-row .lab{flex:1 1 150px}
-.cat-row select{width:120px}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px}
-.thumb{position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bg);color:var(--fg);cursor:pointer;font-size:1rem;line-height:1}
-.filechip{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.85rem}
-.filechip button{width:28px;height:28px;border-radius:50%;border:0;background:var(--surface-2);color:var(--fg);cursor:pointer}
-.cd{margin:0;font-size:.9rem}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:600;background:var(--ts);color:var(--t)}
-.stack{display:grid;gap:10px}
-.hw{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.hw.done{opacity:.62}
-.hw-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}
-.hw-top strong{font-size:1rem}
-.hw .task{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;color:var(--fg-2)}
-#hw-out{min-height:210px}
-
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.88rem;font-weight:600;z-index:40;max-width:calc(100vw - 32px);text-align:center}
-.toast[hidden]{display:none}
-@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
-</style>
-
-<div class="wrap">
-  <header class="head">
-    <div>
-      <h1>Журнал старости</h1>
-      <div class="date" id="today"></div>
-    </div>
-    <div class="sync" id="sync" data-s="connecting" role="status"><i></i><span id="sync-t">Підключаюсь…</span></div>
-  </header>
-
-  <nav class="tabs" role="tablist" aria-label="Розділи">
-    <button class="tab" role="tab" type="button" data-tab="att">Відмітки</button>
-    <button class="tab" role="tab" type="button" data-tab="jr">Журнал</button>
-    <button class="tab" role="tab" type="button" data-tab="grp">Група</button>
-    <button class="tab" role="tab" type="button" data-tab="hw">Домашка</button>
-  </nav>
-
-  <div class="note" id="demo-note" hidden>
-    <span>Це приклад, щоб показати, як виглядає заповнений журнал. Щоб почати зі своєю групою, очистіть його.</span>
-    <button class="btn sm" id="demo-clear" type="button">Очистити приклад</button>
-  </div>
-
-  <!-- ВІДМІТКИ -->
-  <section class="panel" id="p-att" aria-label="Відмітки">
-    <div>
-      <div class="sessions" id="sessions"></div>
-      <div class="btns"><button class="btn primary" id="sess-new" type="button">+ Нова пара</button></div>
-    </div>
-
-    <form class="card form" id="session-form" hidden>
-      <h2 id="sf-title">Нова пара</h2>
-      <div class="grid2">
-        <label>Дата<input type="date" id="sf-date" required></label>
-        <label>Номер пари
-          <select id="sf-pair">
-            <option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
-          </select>
-        </label>
-      </div>
-      <label>Предмет<input id="sf-subject" list="subjects" autocomplete="off" placeholder="Наприклад, Вища математика"></label>
-      <p class="err" id="sf-err" hidden></p>
-      <div class="btns">
-        <button class="btn primary" type="submit">Зберегти</button>
-        <button class="btn" type="button" id="sf-cancel">Скасувати</button>
-      </div>
-    </form>
-
-    <div class="empty" id="att-empty-sess" hidden>Ще немає жодної пари. Натисніть «Нова пара», щоб почати відмічати.</div>
-
-    <div id="att-body" hidden style="display:grid;gap:14px">
-      <div class="sess-head">
-        <div>
-          <h2 id="sess-title"></h2>
-          <div class="sub" id="sess-sub"></div>
+    <!-- Навігація / Хедер -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-900">Конвертер<span class="text-brand-600">+</span></span>
+            </div>
+            <div class="flex items-center gap-3 text-sm font-medium text-slate-500">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Локально у браузері
+                </span>
+            </div>
         </div>
-        <div class="btns">
-          <button class="btn sm" id="sess-edit" type="button">Змінити</button>
-          <button class="btn sm" id="sess-del" type="button">Видалити пару</button>
+    </header>
+
+    <!-- Головний контент -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+
+        <!-- Hero секція -->
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-4 leading-tight">
+                Конвертуйте файли <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-purple-600">миттєво та безпечно</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
+                Word у PDF, PDF у зображення, PNG/JPEG/WEBP, JSON/CSV та Markdown прямо у вашому браузері — без завантаження на сервер
+            </p>
         </div>
-      </div>
-      <div class="stats" id="att-stats"></div>
-      <div class="btns">
-        <button class="btn" id="att-rest" type="button">Решту — присутні</button>
-        <button class="btn" id="att-reset" type="button">Скинути відмітки</button>
-      </div>
-      <div class="empty" id="att-empty-stud" hidden>Список групи порожній. <button class="linkbtn" type="button" data-go="grp">Додати студентів</button></div>
-      <ul class="list" id="att-list"></ul>
-    </div>
-  </section>
 
-  <!-- ЖУРНАЛ -->
-  <section class="panel" id="p-jr" aria-label="Журнал" hidden>
-    <div class="card form">
-      <h2>Експорт в Excel</h2>
-      <label>Період<select id="ex-period"></select></label>
-      <div class="btns">
-        <button class="btn primary" id="xl-btn" type="button">Завантажити .xlsx</button>
-        <button class="btn" id="xl-copy" type="button">Копіювати таблицю</button>
-      </div>
-      <p class="hint" id="xl-note" hidden>Завантаження файлу тут недоступне. Натисніть «Копіювати таблицю» і вставте в Excel.</p>
-      <p class="hint">Студенти по рядках, пари по стовпцях, у кінці підрахунок кожної категорії. Клітинку в таблиці можна натиснути, щоб змінити відмітку.</p>
-    </div>
-    <div class="empty" id="jr-empty" hidden>Журнал порожній: потрібні хоча б один студент і одна пара.</div>
-    <div class="tablebox" id="jr-box" hidden><table id="jr-table"></table></div>
-  </section>
-
-  <!-- ГРУПА -->
-  <section class="panel" id="p-grp" aria-label="Група" hidden>
-    <div class="card form">
-      <div class="sess-head"><h2>Студенти</h2><span class="sub" id="stud-count"></span></div>
-      <form class="btns" id="add-form" style="flex-wrap:nowrap">
-        <input id="add-name" autocomplete="off" placeholder="Прізвище та імʼя" aria-label="Новий студент" enterkeyhint="done">
-        <button class="btn primary" type="submit" style="flex:0 0 auto">Додати</button>
-      </form>
-      <details>
-        <summary class="hint" style="cursor:pointer;min-height:32px">Додати списком</summary>
-        <div class="card form" style="margin-top:8px;border:0;padding:0">
-          <label>Кожен студент з нового рядка (нумерацію прибираю сам)<textarea id="bulk" placeholder="Бондаренко Олена&#10;Ковальчук Андрій"></textarea></label>
-          <div class="btns"><button class="btn" id="bulk-add" type="button">Додати список</button></div>
+        <!-- Вкладки категорій -->
+        <div class="flex justify-center mb-6 overflow-x-auto pb-1">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-2xl whitespace-nowrap">
+                <button data-tab="all" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                    Всі файли
+                </button>
+                <button data-tab="document" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="file-type" class="w-4 h-4"></i>
+                    Документи (Word / PDF)
+                </button>
+                <button data-tab="image" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    Зображення
+                </button>
+                <button data-tab="data" class="tab-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    Дані та текст
+                </button>
+            </div>
         </div>
-      </details>
-      <div class="empty" id="stud-empty" hidden>Тут поки нікого. Додайте першого студента або вставте весь список.</div>
-      <ul class="list" id="stud-list"></ul>
-      <div class="btns"><button class="btn sm" id="stud-sort" type="button">Сортувати за алфавітом</button></div>
+
+        <!-- Зона Drag and Drop -->
+        <div id="dropZone" class="bg-white border-2 border-dashed border-slate-300 rounded-3xl p-8 sm:p-12 text-center transition-all duration-200 shadow-sm hover:border-brand-400 hover:bg-slate-50/50 cursor-pointer relative group">
+            <input type="file" id="fileInput" multiple class="hidden" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.json,.csv,.txt,.md,.html,.htm">
+
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-inner">
+                <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-2">
+                Перетягніть файли сюди або натисніть для вибору
+            </h2>
+            <p class="text-sm text-slate-500 mb-6 max-w-lg mx-auto">
+                Документи (<span class="font-semibold text-slate-700">DOCX, PDF</span>), зображення (<span class="font-semibold text-slate-700">PNG, JPEG, WEBP, BMP</span>) та дані/текст (<span class="font-semibold text-slate-700">JSON, CSV, TXT, Markdown, HTML</span>)
+            </p>
+
+            <button type="button" id="selectFilesBtn" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition-all">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                Обрати файли
+            </button>
+        </div>
+
+        <!-- Панель керування списком -->
+        <div id="queueControls" class="hidden mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 fade-in">
+            <div class="flex items-center gap-3">
+                <h3 class="text-lg font-bold text-slate-900">Черга файлів</h3>
+                <span id="fileCountBadge" class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700 text-xs font-bold">0</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="clearAllBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 text-sm font-semibold transition-all shadow-sm">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    Очистити список
+                </button>
+                <button id="convertAllBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-sm font-semibold transition-all shadow-md shadow-brand-600/20">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    Конвертувати все
+                </button>
+            </div>
+        </div>
+
+        <!-- Загальний індикатор прогресу -->
+        <div id="globalProgressContainer" class="hidden mt-4 fade-in">
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <span id="globalProgressLabel">Виконується конвертація...</span>
+                <span id="globalProgressPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="globalProgressBar" class="h-full bg-gradient-to-r from-brand-500 to-purple-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Список файлів -->
+        <div id="fileList" class="mt-5 space-y-4"></div>
+
+        <!-- Блок переваг -->
+        <section class="mt-20 pt-12 border-t border-slate-200/80">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">100% конфіденційність</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Ваші документи Word, PDF та фото ніколи не залишають пристрій. Уся конвертація відбувається локально в пам'яті браузера.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
+                        <i data-lucide="gauge" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Миттєва швидкість</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Жодного очікування на сервери чи черги. Підтримка кирилиці, таблиць, заголовків і списків при експорті у PDF.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Безкоштовно та без лімітів</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Конвертуйте необмежену кількість Word-документів, PDF, зображень та таблиць без реєстрації й водяних знаків.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 <strong>Конвертер+</strong>. Всі права захищено.</p>
+            <p>Працює повністю на стороні клієнта (Mammoth.js, html2pdf.js, PDF.js, Canvas).</p>
+        </div>
+    </footer>
+
+    <!-- Модальне вікно попереднього перегляду -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-lg" id="previewModalTitle">Попередній перегляд</h3>
+                    <p class="text-xs text-slate-500" id="previewModalSubtitle">Порівняння результату до та після конвертації</p>
+                </div>
+                <button id="closePreviewModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="previewModalBody" class="p-6 overflow-y-auto flex-grow bg-slate-50">
+                <!-- Контент вставляється динамічно -->
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-3">
+                <button id="closePreviewModalBtn" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                    Закрити
+                </button>
+                <a id="previewDownloadBtn" href="#" download class="hidden inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Завантажити
+                </a>
+            </div>
+        </div>
     </div>
 
-    <div class="card form">
-      <h2>Категорії відвідування</h2>
-      <p class="hint">Позначка — це те, що потрапляє в таблицю: ✓, Н, ПП або свої. Позначка «Присутній» потрібна для кнопки «Решту — присутні».</p>
-      <div id="cat-list"></div>
-      <div class="btns"><button class="btn" id="cat-add" type="button">+ Нова категорія</button></div>
-    </div>
-  </section>
+    <!-- Сповіщення (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ДОМАШКА -->
-  <section class="panel" id="p-hw" aria-label="Домашка" hidden>
-    <div class="card form">
-      <h2>Що надіслали</h2>
-      <label>Текст повідомлення чи умова<textarea id="hw-raw" placeholder="Вставте повідомлення від викладача, умову, посилання…"></textarea></label>
-      <label>Фото або файл з текстом<input type="file" id="hw-files" multiple accept="image/*,.txt,.md,.csv"></label>
-      <div class="thumbs" id="hw-thumbs"></div>
-      <p class="hint" id="hw-fhint">Фото читає Claude. З файлів беру текст .txt, .md, .csv. Для PDF і Word скопіюйте текст у поле вище.</p>
-      <div class="btns">
-        <button class="btn primary" id="hw-parse" type="button">Заповнити поля з Claude</button>
-        <span class="hint" id="hw-ai-status" role="status"></span>
-      </div>
-    </div>
+    <script>
+        // Ініціалізація іконок
+        lucide.createIcons();
 
-    <div class="card form">
-      <h2>Шаблон для групи</h2>
-      <div class="grid2">
-        <label>Предмет<input id="hw-subject" list="subjects" autocomplete="off"></label>
-        <label>Викладач<input id="hw-teacher" autocomplete="off"></label>
-      </div>
-      <label>Завдання<textarea id="hw-task"></textarea></label>
-      <div class="grid2">
-        <label>Дедлайн, дата<input type="date" id="hw-date"></label>
-        <label>Дедлайн, година (необовʼязково)<input type="time" id="hw-time"></label>
-      </div>
-      <p class="cd" id="hw-cd"></p>
-      <label>Як здавати<input id="hw-submit" autocomplete="off" placeholder="Наприклад, фото в особисті повідомлення старості"></label>
-      <label>Примітки<input id="hw-notes" autocomplete="off"></label>
-      <label class="chk"><input type="checkbox" id="hw-emoji" checked> З емодзі</label>
-      <label>Готовий текст<textarea id="hw-out" placeholder="Шаблон зʼявиться тут, щойно заповните поля"></textarea></label>
-      <p class="hint">Скільки залишилось до дедлайну, рахується на момент, коли ви відкрили або скопіювали шаблон.</p>
-      <div class="btns">
-        <button class="btn primary" id="hw-copy" type="button">Копіювати</button>
-        <button class="btn" id="hw-save" type="button">Зберегти в список</button>
-        <button class="btn" id="hw-new" type="button">Нове завдання</button>
-        <button class="btn sm" id="out-reset" type="button" hidden>Скинути текст до шаблону</button>
-      </div>
-    </div>
+        // Стан додатку
+        let filesState = [];
+        let activeTab = 'all';
 
-    <h2>Список завдань</h2>
-    <div class="empty" id="hw-empty" hidden>Збережених завдань ще немає.</div>
-    <div class="stack" id="hw-list"></div>
-  </section>
-</div>
+        // DOM елементи
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const selectFilesBtn = document.getElementById('selectFilesBtn');
+        const fileListEl = document.getElementById('fileList');
+        const queueControls = document.getElementById('queueControls');
+        const fileCountBadge = document.getElementById('fileCountBadge');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const convertAllBtn = document.getElementById('convertAllBtn');
+        const globalProgressContainer = document.getElementById('globalProgressContainer');
+        const globalProgressBar = document.getElementById('globalProgressBar');
+        const globalProgressPercent = document.getElementById('globalProgressPercent');
+        const globalProgressLabel = document.getElementById('globalProgressLabel');
+        const tabBtns = document.querySelectorAll('.tab-btn');
 
-<datalist id="subjects"></datalist>
-<div class="toast" id="toast" role="status" hidden></div>
+        // Модалка прев'ю
+        const previewModal = document.getElementById('previewModal');
+        const previewModalTitle = document.getElementById('previewModalTitle');
+        const previewModalSubtitle = document.getElementById('previewModalSubtitle');
+        const previewModalBody = document.getElementById('previewModalBody');
+        const previewDownloadBtn = document.getElementById('previewDownloadBtn');
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>
-(function(){
-'use strict';
-var $=function(s,r){return (r||document).querySelector(s)};
-var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
-function h(tag,attrs){
-  var el=document.createElement(tag), val;
-  if(attrs){ Object.keys(attrs).forEach(function(k){
-    var v=attrs[k]; if(v==null||v===false) return;
-    if(k==='class') el.className=v;
-    else if(k==='value') val=v;
-    else if(k==='checked') el.checked=!!v;
-    else if(k==='disabled') el.disabled=!!v;
-    else if(k.slice(0,2)==='on') el.addEventListener(k.slice(2),v);
-    else el.setAttribute(k, v===true?'':String(v));
-  }); }
-  var kids=Array.prototype.slice.call(arguments,2).flat(Infinity);
-  kids.forEach(function(kid){ if(kid==null||kid===false) return; el.append(kid.nodeType?kid:document.createTextNode(String(kid))); });
-  if(val!==undefined) el.value=val;
-  return el;
-}
-var uid=function(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3)};
-var pad=function(n){return String(n).padStart(2,'0')};
-function dstr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function todayStr(){return dstr(new Date())}
-function parseD(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
-var MONTHS_GEN=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
-var MONTHS_NOM=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
-var WEEKDAYS=['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
-function fmtLong(s){var d=parseD(s);var w=WEEKDAYS[d.getDay()];return w.charAt(0).toUpperCase()+w.slice(1)+', '+d.getDate()+' '+MONTHS_GEN[d.getMonth()]+' '+d.getFullYear()}
-function fmtShort(s){var d=parseD(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)}
-function plural(n){var a=n%10,b=n%100;if(a===1&&b!==11)return 'день';if(a>=2&&a<=4&&!(b>=12&&b<=14))return 'дні';return 'днів'}
-function cap1(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+        // Підтримувані цільові формати
+        const IMAGE_FORMATS = ['png', 'jpeg', 'webp', 'bmp', 'pdf'];
+        const DOCX_FORMATS = ['pdf', 'html', 'txt', 'md'];
+        const PDF_FORMATS = ['png', 'jpeg', 'txt'];
+        const DATA_FORMATS = ['json', 'csv', 'txt', 'html', 'pdf'];
 
-/* ---------- стан ---------- */
-var LS_KEY='zhurnal-starosty-v1', TAB_KEY='zhurnal-starosty-tab';
-var TONES=[['ok','Зелений'],['bad','Червоний'],['warn','Жовтий'],['info','Синій'],['muted','Сірий']];
-function defaultCats(){return [
-  {id:'c_p',code:'✓',label:'Присутній',tone:'ok',present:true},
-  {id:'c_n',code:'Н',label:'Відсутній',tone:'bad'},
-  {id:'c_pp',code:'ПП',label:'Поважна причина',tone:'warn'},
-  {id:'c_h',code:'Х',label:'Хворіє (довідка)',tone:'info'}
-];}
-function emptyState(){return {v:1,demo:false,updatedAt:0,students:[],categories:defaultCats(),sessions:[],homework:[]}}
-function normalize(s){
-  var e=emptyState(); if(!s||typeof s!=='object') return e;
-  var o=Object.assign({},e,s);
-  o.students=Array.isArray(s.students)?s.students:[];
-  o.categories=(Array.isArray(s.categories)&&s.categories.length)?s.categories:defaultCats();
-  o.sessions=(Array.isArray(s.sessions)?s.sessions:[]).map(function(x){x.marks=(x.marks&&typeof x.marks==='object')?x.marks:{};return x});
-  o.homework=Array.isArray(s.homework)?s.homework:[];
-  return o;
-}
-function demoState(){
-  var st=emptyState(); st.demo=true;
-  var names=['Бондаренко Олена','Ковальчук Андрій','Мельник Софія','Шевченко Дмитро','Ткаченко Марія','Коваленко Ігор','Олійник Катерина','Кравчук Максим'];
-  st.students=names.map(function(n,i){return {id:'d'+i,name:n}});
-  var P=st.categories[0].id,N=st.categories[1].id,PP=st.categories[2].id,X=st.categories[3].id;
-  var t=new Date(); var off=function(k){return dstr(new Date(t.getFullYear(),t.getMonth(),t.getDate()+k))};
-  st.sessions=[
-    {id:'ds1',date:off(-2),pair:1,subject:'Вища математика',marks:{d0:P,d1:P,d2:N,d3:P,d4:PP,d5:P,d6:P,d7:X}},
-    {id:'ds2',date:off(-1),pair:3,subject:'Англійська мова',marks:{d0:P,d1:N,d2:P,d3:P,d4:P,d5:N,d6:P,d7:P}},
-    {id:'ds3',date:off(0),pair:2,subject:'Фізика',marks:{d0:P,d1:P}}
-  ];
-  st.homework=[{id:'dh1',subject:'Вища математика',teacher:'',task:'Розвʼязати №12–18 зі збірника (с. 45). Оформити письмово, надіслати одним PDF.',deadline:off(3),time:'23:59',submit:'Надіслати старості в особисті повідомлення',notes:'',done:false}];
-  return st;
-}
-function lsLoad(){try{var r=localStorage.getItem(LS_KEY);return r?JSON.parse(r):null}catch(e){return null}}
-function lsSave(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
+        // Функція показу Toast-сповіщень
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 text-white',
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto fade-in`;
+            toast.textContent = message;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3400);
+        }
 
-var saved=lsLoad();
-var state=saved?normalize(saved):demoState();
-var ui={tab:'att',sessionId:null,editing:null,hwEditing:null,manualOut:false,files:[],aiCtl:null};
-var ref=null, dl=null, sm=null, imgLimits=null;
-var saveTimer=null, saving=false, dirty=false, loadTimer=null;
+        // Форматування розміру файлу
+        function formatBytes(bytes, decimals = 1) {
+            if (!bytes || bytes === 0) return '0 Б';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Б', 'КБ', 'МБ', 'ГБ'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
 
-/* ---------- збереження ---------- */
-var STATUS={connecting:'Підключаюсь…',saved:'Зберігається в акаунті',saving:'Зберігаю…',local:'Зберігається лише в цьому браузері',error:'Не вдалося зберегти, повторю'};
-function setStatus(k){var el=$('#sync');el.setAttribute('data-s',k);$('#sync-t').textContent=STATUS[k]}
-function commit(){state.updatedAt=Date.now();lsSave();scheduleSave()}
-function scheduleSave(){
-  if(!ref){setStatus('local');return}
-  setStatus('saving'); clearTimeout(saveTimer); saveTimer=setTimeout(flush,500);
-}
-async function flush(){
-  saveTimer=null;
-  if(saving){dirty=true;return}
-  if(!ref){setStatus('local');return}
-  saving=true;
-  try{ await ref.set({updatedAt:state.updatedAt,data:state}); setStatus('saved'); }
-  catch(e){ setStatus('error'); }
-  finally{ saving=false; if(dirty){dirty=false;flush()} }
-}
-function hasContent(){return state.students.length||state.sessions.length||state.homework.length}
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
 
-/* ---------- допоміжне ---------- */
-var toastT=null;
-function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2800)}
-function armed(btn,text,fn){
-  var t=null, orig=btn.textContent;
-  btn.addEventListener('click',function(){
-    if(btn.hasAttribute('data-armed')){clearTimeout(t);btn.removeAttribute('data-armed');btn.textContent=orig;fn()}
-    else{btn.setAttribute('data-armed','');btn.textContent=text;t=setTimeout(function(){btn.removeAttribute('data-armed');btn.textContent=orig},3500)}
-  });
-}
-async function copyText(txt,fallbackEl){
-  try{await navigator.clipboard.writeText(txt);toast('Скопійовано');return true}
-  catch(e){
-    if(fallbackEl){fallbackEl.focus();fallbackEl.select();toast('Текст виділено, скопіюйте його вручну')}
-    else toast('Не вдалося скопіювати автоматично');
-    return false;
-  }
-}
-var catById=function(id){return state.categories.find(function(c){return c.id===id})};
-var cmpSess=function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.pair||0)-(b.pair||0)};
-var sessAsc=function(){return state.sessions.slice().sort(cmpSess)};
-var sessDesc=function(){return state.sessions.slice().sort(function(a,b){return cmpSess(b,a)})};
-function currentSession(){
-  var s=state.sessions.find(function(x){return x.id===ui.sessionId});
-  if(!s){var l=sessDesc();s=l[0]||null;ui.sessionId=s?s.id:null}
-  return s;
-}
-function refreshSubjects(){
-  var set={};state.sessions.forEach(function(s){if(s.subject)set[s.subject]=1});state.homework.forEach(function(x){if(x.subject)set[x.subject]=1});
-  $('#subjects').replaceChildren.apply($('#subjects'),Object.keys(set).sort().map(function(v){return h('option',{value:v})}));
-}
+        function detectCategory(file) {
+            const ext = getFileExtension(file.name);
+            if (ext === 'docx' || ext === 'pdf') return 'document';
+            if (file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'bmp'].includes(ext)) return 'image';
+            if (['json', 'csv', 'txt', 'md', 'html', 'htm'].includes(ext) || file.type.startsWith('text/') || file.type === 'application/json') return 'data';
+            return 'unknown';
+        }
 
-/* ---------- вкладки ---------- */
-function showTab(name){
-  ui.tab=name;
-  $$('.tab').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===name))});
-  $$('.panel').forEach(function(p){p.hidden=(p.id!=='p-'+name)});
-  if(name==='att')renderAttendance();
-  if(name==='jr')renderJournal();
-  if(name==='grp')renderGroup();
-  if(name==='hw')renderHwList();
-  try{localStorage.setItem(TAB_KEY,name)}catch(e){}
-}
+        function getTargetFormatsForItem(item) {
+            if (item.originalExt === 'docx') return DOCX_FORMATS;
+            if (item.originalExt === 'pdf') return PDF_FORMATS;
+            if (item.category === 'image') return IMAGE_FORMATS;
+            return DATA_FORMATS;
+        }
 
-/* ---------- відмітки ---------- */
-function renderSessions(){
-  var box=$('#sessions'), cur=currentSession();
-  box.replaceChildren.apply(box,sessDesc().map(function(s){
-    return h('button',{type:'button',class:'chip','aria-pressed':String(!!cur&&cur.id===s.id),onclick:function(){ui.sessionId=s.id;$('#session-form').hidden=true;renderAttendance()}},
-      h('span',{class:'d'},fmtShort(s.date)+' · '+(s.pair?s.pair+' пара':'без номера')),
-      h('span',{class:'s'},s.subject));
-  }));
-}
-function renderAttendance(){
-  renderSessions();
-  var s=currentSession();
-  $('#att-empty-sess').hidden=!!s;
-  $('#att-body').hidden=!s;
-  refreshSubjects();
-  if(!s)return;
-  $('#sess-title').textContent=fmtLong(s.date);
-  $('#sess-sub').textContent=(s.pair?s.pair+' пара · ':'')+s.subject;
-  renderSummary(); renderList();
-}
-function renderSummary(){
-  var s=currentSession(), box=$('#att-stats'); box.replaceChildren(); if(!s)return;
-  var n=state.students.length, marked=0;
-  state.categories.forEach(function(c){
-    var k=state.students.filter(function(x){return s.marks[x.id]===c.id}).length; marked+=k;
-    box.append(h('span',{class:'stat tone-'+c.tone,title:c.label},h('b',null,k),c.code,h('span',{class:'lbl'},c.label)));
-  });
-  box.append(h('span',{class:'stat tone-muted'},h('b',null,n-marked),h('span',{class:'lbl'},'не відмічено')));
-}
-function renderList(){
-  var s=currentSession(), ul=$('#att-list'); if(!s)return;
-  $('#att-empty-stud').hidden=state.students.length>0; ul.hidden=!state.students.length;
-  ul.replaceChildren.apply(ul,state.students.map(function(st,i){
-    var group=h('div',{class:'marks',role:'group','aria-label':'Відмітка: '+st.name});
-    state.categories.forEach(function(c){
-      group.append(h('button',{type:'button',class:'mark tone-'+c.tone,title:c.label,'aria-label':st.name+': '+c.label,'aria-pressed':String(s.marks[st.id]===c.id),
-        onclick:function(){
-          if(s.marks[st.id]===c.id)delete s.marks[st.id];else s.marks[st.id]=c.id;
-          commit();
-          $$('.mark',group).forEach(function(b,k){b.setAttribute('aria-pressed',String(s.marks[st.id]===state.categories[k].id))});
-          renderSummary();
-        }},c.code));
-    });
-    return h('li',{class:'row'},h('div',{class:'who'},h('span',{class:'num'},pad(i+1)),h('span',{class:'name'},st.name)),group);
-  }));
-}
-function lastSubject(){var l=sessDesc();return l[0]?l[0].subject:''}
-function openSessionForm(edit){
-  ui.editing=edit?edit.id:null;
-  $('#session-form').hidden=false; $('#sf-err').hidden=true;
-  $('#sf-title').textContent=edit?'Змінити пару':'Нова пара';
-  $('#sf-date').value=edit?edit.date:todayStr();
-  $('#sf-pair').value=edit&&edit.pair?String(edit.pair):'';
-  $('#sf-subject').value=edit?edit.subject:lastSubject();
-  $('#sf-subject').focus();
-}
-function bindAttendance(){
-  $('#sess-new').addEventListener('click',function(){openSessionForm(null)});
-  $('#sf-cancel').addEventListener('click',function(){$('#session-form').hidden=true});
-  $('#session-form').addEventListener('submit',function(e){
-    e.preventDefault();
-    var date=$('#sf-date').value, subj=$('#sf-subject').value.trim(), pair=$('#sf-pair').value;
-    var err=$('#sf-err');
-    if(!date){err.textContent='Вкажіть дату пари.';err.hidden=false;return}
-    if(!subj){err.textContent='Вкажіть предмет.';err.hidden=false;return}
-    var s=ui.editing?state.sessions.find(function(x){return x.id===ui.editing}):null;
-    if(s){s.date=date;s.subject=subj;s.pair=pair?Number(pair):0}
-    else{s={id:uid(),date:date,pair:pair?Number(pair):0,subject:subj,marks:{}};state.sessions.push(s)}
-    ui.sessionId=s.id; commit(); $('#session-form').hidden=true; renderAttendance(); toast('Пару збережено');
-  });
-  $('#sess-edit').addEventListener('click',function(){var s=currentSession();if(s)openSessionForm(s)});
-  armed($('#sess-del'),'Точно видалити?',function(){
-    var s=currentSession();if(!s)return;
-    state.sessions=state.sessions.filter(function(x){return x.id!==s.id});ui.sessionId=null;commit();renderAttendance();
-  });
-  $('#att-rest').addEventListener('click',function(){
-    var s=currentSession();if(!s)return;
-    var pc=state.categories.find(function(c){return c.present})||state.categories[0];
-    state.students.forEach(function(st){if(!s.marks[st.id])s.marks[st.id]=pc.id});
-    commit();renderList();renderSummary();
-  });
-  armed($('#att-reset'),'Точно скинути?',function(){
-    var s=currentSession();if(!s)return; s.marks={};commit();renderList();renderSummary();
-  });
-}
+        // Обробка перемикання вкладок
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                tabBtns.forEach(b => {
+                    b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    b.classList.add('text-slate-600');
+                });
+                btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.remove('text-slate-600');
+                renderFileList();
+            });
+        });
 
-/* ---------- журнал і експорт ---------- */
-function journalSessions(period){
-  var ss=sessAsc(); if(period&&period!=='all')ss=ss.filter(function(s){return s.date.indexOf(period)===0}); return ss;
-}
-function cycle(s,id){
-  var cats=state.categories, idx=cats.findIndex(function(c){return c.id===s.marks[id]}), nx=idx+1;
-  if(nx>=cats.length)delete s.marks[id];else s.marks[id]=cats[nx].id;
-}
-function renderJournal(){
-  var sel=$('#ex-period'), prev=sel.value||'all';
-  var months=Array.from(new Set(state.sessions.map(function(s){return s.date.slice(0,7)}))).sort();
-  sel.replaceChildren.apply(sel,[h('option',{value:'all'},'Усі пари')].concat(months.map(function(m){var p=m.split('-').map(Number);return h('option',{value:m},MONTHS_NOM[p[1]-1]+' '+p[0])})));
-  sel.value=(prev==='all'||months.indexOf(prev)>-1)?prev:'all';
-  var ss=journalSessions(sel.value), box=$('#jr-box'), t=$('#jr-table');
-  var sl=box.scrollLeft, st=box.scrollTop;
-  var empty=!ss.length||!state.students.length;
-  $('#jr-empty').hidden=!empty; box.hidden=empty;
-  $('#xl-btn').disabled=empty; $('#xl-copy').disabled=empty;
-  if(empty)return;
-  var cats=state.categories;
-  var thead=h('thead',null,h('tr',null,
-    h('th',{class:'nm'},'Студент'),
-    ss.map(function(s){return h('th',{title:fmtLong(s.date)+' · '+s.subject},h('div',{class:'mono'},fmtShort(s.date)+(s.pair?'·'+s.pair:'')),h('div',{class:'sub'},s.subject))}),
-    cats.map(function(c){return h('th',{title:c.label,class:'tot tone-'+c.tone},c.code)})
-  ));
-  var tbody=h('tbody',null,state.students.map(function(stu,i){
-    return h('tr',null,
-      h('td',{class:'nm'},(i+1)+'. '+stu.name),
-      ss.map(function(s){
-        var c=catById(s.marks[stu.id]);
-        return h('td',null,h('button',{type:'button',class:'cell'+(c?' has tone-'+c.tone:''),'aria-label':stu.name+', '+fmtShort(s.date)+': '+(c?c.label:'не відмічено'),onclick:function(){cycle(s,stu.id);commit();renderJournal()}},c?c.code:'·'));
-      }),
-      cats.map(function(c){return h('td',{class:'tot tone-'+c.tone},ss.filter(function(s){return s.marks[stu.id]===c.id}).length)})
-    );
-  }));
-  t.replaceChildren(thead,tbody);
-  box.scrollLeft=sl; box.scrollTop=st;
-}
-function buildAoa(period){
-  var ss=journalSessions(period), cats=state.categories;
-  var head1=['',''].concat(ss.map(function(s){return fmtShort(s.date)+(s.pair?' · '+s.pair+' п.':'')}),cats.map(function(c,i){return i===0?'Підсумок':''}));
-  var head2=['№','ПІБ'].concat(ss.map(function(s){return s.subject}),cats.map(function(c){return c.code+' — '+c.label}));
-  var rows=state.students.map(function(st,i){
-    return [i+1,st.name].concat(
-      ss.map(function(s){var c=catById(s.marks[st.id]);return c?c.code:''}),
-      cats.map(function(c){return ss.filter(function(s){return s.marks[st.id]===c.id}).length})
-    );
-  });
-  return {aoa:[head1,head2].concat(rows),ss:ss,cats:cats};
-}
-function colName(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
-async function exportXlsx(){
-  if(!window.XLSX){toast('Бібліотека Excel не завантажилась. Скористайтеся «Копіювати таблицю»');return}
-  if(!dl){toast('Завантаження тут недоступне');return}
-  var b=buildAoa($('#ex-period').value);
-  if(!b.ss.length||!state.students.length){toast('Поки нічого експортувати');return}
-  var ws=XLSX.utils.aoa_to_sheet(b.aoa);
-  var first=colName(2), last=colName(1+b.ss.length);
-  state.students.forEach(function(st,i){
-    var r=i+2;
-    b.cats.forEach(function(c,k){
-      var addr=XLSX.utils.encode_cell({r:r,c:2+b.ss.length+k});
-      var cnt=b.ss.filter(function(s){return s.marks[st.id]===c.id}).length;
-      ws[addr]={t:'n',v:cnt,f:'COUNTIF('+first+(r+1)+':'+last+(r+1)+',"'+String(c.code).replace(/"/g,'""')+'")'};
-    });
-  });
-  ws['!cols']=[{wch:4},{wch:30}].concat(b.ss.map(function(){return {wch:14}}),b.cats.map(function(){return {wch:14}}));
-  var lg=XLSX.utils.aoa_to_sheet([['Позначка','Значення']].concat(state.categories.map(function(c){return [c.code,c.label]})));
-  lg['!cols']=[{wch:10},{wch:28}];
-  var wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'Відвідуваність');
-  XLSX.utils.book_append_sheet(wb,lg,'Позначки');
-  var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-  try{await dl.save({filename:'vidviduvanist-'+todayStr()+'.xlsx',data:buf});toast('Файл готовий')}
-  catch(e){if(e&&e.code==='declined')return;toast('Не вдалося зберегти файл. Скористайтеся «Копіювати таблицю»')}
-}
-function bindJournal(){
-  $('#ex-period').addEventListener('change',renderJournal);
-  $('#xl-btn').addEventListener('click',exportXlsx);
-  $('#xl-copy').addEventListener('click',function(){
-    var b=buildAoa($('#ex-period').value);
-    if(!b.ss.length||!state.students.length){toast('Поки нічого копіювати');return}
-    copyText(b.aoa.map(function(r){return r.join('\t')}).join('\n'));
-  });
-}
+        // Події Drag & Drop та вибору файлів
+        selectFilesBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
 
-/* ---------- група і категорії ---------- */
-function renderGroup(){
-  $('#stud-count').textContent=state.students.length?state.students.length+' у групі':'Поки нікого';
-  var ul=$('#stud-list');
-  ul.hidden=!state.students.length; $('#stud-empty').hidden=state.students.length>0;
-  ul.replaceChildren.apply(ul,state.students.map(function(st,i){
-    var del=h('button',{type:'button',class:'btn sm','aria-label':'Видалити '+st.name},'Видалити');
-    armed(del,'Точно?',function(){
-      state.students=state.students.filter(function(x){return x.id!==st.id});
-      state.sessions.forEach(function(s){delete s.marks[st.id]});
-      commit();renderGroup();
-    });
-    return h('li',{class:'row'},h('span',{class:'num'},pad(i+1)),
-      h('input',{class:'grow',value:st.name,'aria-label':'ПІБ студента',autocomplete:'off',onchange:function(e){
-        var v=e.target.value.trim(); if(!v){e.target.value=st.name;return}
-        st.name=v;commit();
-      }}),del);
-  }));
-  renderCats();
-}
-function renderCats(){
-  var box=$('#cat-list');
-  box.replaceChildren.apply(box,state.categories.map(function(c){
-    var del=h('button',{type:'button',class:'btn sm','aria-label':'Видалити категорію '+c.label},'Видалити');
-    armed(del,'Точно?',function(){
-      if(state.categories.length<2){toast('Потрібна хоча б одна категорія');return}
-      state.categories=state.categories.filter(function(x){return x.id!==c.id});
-      state.sessions.forEach(function(s){Object.keys(s.marks).forEach(function(k){if(s.marks[k]===c.id)delete s.marks[k]})});
-      commit();renderCats();
-    });
-    return h('div',{class:'cat-row'},
-      h('input',{class:'code',value:c.code,maxlength:'3','aria-label':'Позначка',autocomplete:'off',onchange:function(e){c.code=e.target.value.trim()||c.code;e.target.value=c.code;commit()}}),
-      h('input',{class:'lab',value:c.label,'aria-label':'Назва',autocomplete:'off',onchange:function(e){c.label=e.target.value.trim()||c.label;e.target.value=c.label;commit()}}),
-      h('select',{'aria-label':'Колір',value:c.tone,onchange:function(e){c.tone=e.target.value;commit()}},TONES.map(function(t){return h('option',{value:t[0]},t[1])})),
-      h('label',{class:'chk'},h('input',{type:'checkbox',checked:!!c.present,onchange:function(e){c.present=e.target.checked;commit()}}),'Присутній'),
-      del);
-  }));
-}
-function addStudents(list){
-  var have={};state.students.forEach(function(s){have[s.name.toLowerCase()]=1});
-  var added=0;
-  list.forEach(function(raw){
-    var n=raw.replace(/^\s*\d+[.)]\s*/,'').trim(); if(!n||have[n.toLowerCase()])return;
-    have[n.toLowerCase()]=1; state.students.push({id:uid(),name:n}); added++;
-  });
-  if(added){commit();renderGroup();toast('Додано: '+added)}else toast('Нових імен немає');
-  return added;
-}
-function bindGroup(){
-  $('#add-form').addEventListener('submit',function(e){
-    e.preventDefault();var inp=$('#add-name');var v=inp.value.trim();if(!v)return;
-    if(addStudents([v]))inp.value='';inp.focus();
-  });
-  $('#bulk-add').addEventListener('click',function(){
-    var ta=$('#bulk'); if(addStudents(ta.value.split(/\r?\n/)))ta.value='';
-  });
-  $('#stud-sort').addEventListener('click',function(){
-    state.students.sort(function(a,b){return a.name.localeCompare(b.name,'uk')});commit();renderGroup();
-  });
-  $('#cat-add').addEventListener('click',function(){
-    state.categories.push({id:uid(),code:'?',label:'Нова категорія',tone:'muted'});commit();renderCats();
-    var rows=$$('.cat-row .code');if(rows.length){rows[rows.length-1].focus();rows[rows.length-1].select()}
-  });
-}
+        dropZone.addEventListener('click', () => fileInput.click());
 
-/* ---------- домашка ---------- */
-function countdown(dl_,time){
-  if(!dl_)return null;
-  var now=new Date(), d=parseD(dl_), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  var days=Math.round((d-t0)/86400000);
-  if(days<0)return {text:'прострочено на '+(-days)+' '+plural(-days),tone:'bad'};
-  if(days===0){
-    if(time){
-      var p=time.split(':').map(Number), end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),p[0],p[1]), ms=end-now;
-      if(ms<0)return {text:'час на здачу вийшов',tone:'bad'};
-      var hrs=Math.floor(ms/3600000), mins=Math.floor((ms%3600000)/60000);
-      return {text:'здати сьогодні, залишилось '+(hrs?hrs+' год ':'')+mins+' хв',tone:'warn'};
-    }
-    return {text:'здати сьогодні',tone:'warn'};
-  }
-  var verb=(days%10===1&&days%100!==11)?'залишився':'залишилось';
-  return {text:verb+' '+days+' '+plural(days)+(days===1?' (завтра)':''),tone:days<=1?'warn':'info'};
-}
-function template(it,emoji){
-  if(!it.subject&&!it.task&&!it.deadline)return '';
-  var E=function(e){return emoji?e+' ':''}, L=[];
-  L.push(E('📚')+'Домашнє завдання'+(it.subject?' · '+it.subject:''));
-  if(it.teacher)L.push(E('👤')+'Викладач: '+it.teacher);
-  if(it.task)L.push('',E('📝')+'Завдання:',it.task.trim());
-  if(it.deadline){
-    L.push('',E('⏰')+'Дедлайн: '+fmtLong(it.deadline)+(it.time?', '+it.time:''));
-    var cd=countdown(it.deadline,it.time); if(cd)L.push(E('⏳')+cap1(cd.text));
-  }
-  if(it.submit)L.push('',E('📤')+'Як здати: '+it.submit);
-  if(it.notes)L.push('',E('ℹ️')+it.notes);
-  return L.join('\n');
-}
-function readForm(){
-  return {subject:$('#hw-subject').value.trim(),teacher:$('#hw-teacher').value.trim(),task:$('#hw-task').value,deadline:$('#hw-date').value,time:$('#hw-time').value,submit:$('#hw-submit').value.trim(),notes:$('#hw-notes').value.trim()};
-}
-function updateOutput(){
-  var it=readForm(), cd=countdown(it.deadline,it.time);
-  $('#hw-cd').textContent=cd?'До дедлайну: '+cd.text:'';
-  if(!ui.manualOut)$('#hw-out').value=template(it,$('#hw-emoji').checked);
-}
-function fillForm(it,edit){
-  $('#hw-subject').value=it.subject||'';$('#hw-teacher').value=it.teacher||'';$('#hw-task').value=it.task||'';
-  $('#hw-date').value=it.deadline||'';$('#hw-time').value=it.time||'';$('#hw-submit').value=it.submit||'';$('#hw-notes').value=it.notes||'';
-  ui.hwEditing=edit?it.id:null; ui.manualOut=false;$('#out-reset').hidden=true;
-  $('#hw-save').textContent=edit?'Оновити в списку':'Зберегти в список';
-  updateOutput();
-}
-function resetForm(){
-  fillForm({},false); $('#hw-raw').value=''; clearFiles(); $('#hw-ai-status').textContent='';
-}
-function saveHw(){
-  var it=readForm(); if(!it.subject&&!it.task){toast('Заповніть предмет або завдання');return}
-  var ex=ui.hwEditing?state.homework.find(function(x){return x.id===ui.hwEditing}):null;
-  if(ex){Object.assign(ex,it)} else {var n=Object.assign({id:uid(),done:false},it);state.homework.push(n);ui.hwEditing=n.id}
-  $('#hw-save').textContent='Оновити в списку';
-  commit();renderHwList();refreshSubjects();toast('Збережено в списку');
-}
-function renderHwList(){
-  var box=$('#hw-list');
-  var items=state.homework.slice().sort(function(a,b){
-    if(!!a.done!==!!b.done)return a.done?1:-1;
-    var ad=a.deadline||'9999',bd=b.deadline||'9999'; return ad<bd?-1:ad>bd?1:0;
-  });
-  $('#hw-empty').hidden=items.length>0;
-  box.replaceChildren.apply(box,items.map(function(it){
-    var cd=it.done?null:countdown(it.deadline,it.time);
-    var del=h('button',{type:'button',class:'btn sm'},'Видалити');
-    armed(del,'Точно?',function(){
-      state.homework=state.homework.filter(function(x){return x.id!==it.id});
-      if(ui.hwEditing===it.id){ui.hwEditing=null;$('#hw-save').textContent='Зберегти в список'}
-      commit();renderHwList();
-    });
-    return h('article',{class:'hw'+(it.done?' done':'')},
-      h('div',{class:'hw-top'},h('strong',null,it.subject||'Без предмета'),
-        it.done?h('span',{class:'badge tone-ok'},'виконано'):(cd?h('span',{class:'badge tone-'+cd.tone},cd.text):null)),
-      it.deadline?h('div',{class:'sub'},'Дедлайн: '+fmtLong(it.deadline)+(it.time?', '+it.time:'')):null,
-      it.task?h('p',{class:'task'},it.task):null,
-      h('div',{class:'btns'},
-        h('button',{type:'button',class:'btn sm primary',onclick:function(){
-          fillForm(it,true);
-          copyText($('#hw-out').value,$('#hw-out'));
-        }},'Копіювати шаблон'),
-        h('button',{type:'button',class:'btn sm',onclick:function(){fillForm(it,true);window.scrollTo(0,$('#hw-subject').getBoundingClientRect().top+window.scrollY-120)}},'У форму'),
-        h('button',{type:'button',class:'btn sm',onclick:function(){it.done=!it.done;commit();renderHwList()}},it.done?'Повернути':'Виконано'),
-        del));
-  }));
-}
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drop-zone-active');
+        });
 
-/* файли та Claude */
-function isImage(f){return f.type&&f.type.indexOf('image/')===0}
-function renderThumbs(){
-  var box=$('#hw-thumbs');
-  box.replaceChildren.apply(box,ui.files.map(function(f,i){
-    var rm=h('button',{type:'button','aria-label':'Прибрати '+f.name,onclick:function(){if(f._url)URL.revokeObjectURL(f._url);ui.files.splice(i,1);renderThumbs()}},'×');
-    return h('div',{class:'thumb',title:f.name},h('img',{src:f._url,alt:f.name}),rm);
-  }));
-}
-function clearFiles(){ui.files.forEach(function(f){if(f._url)URL.revokeObjectURL(f._url)});ui.files=[];renderThumbs();$('#hw-files').value=''}
-async function onFiles(e){
-  var list=Array.prototype.slice.call(e.target.files||[]), note=[];
-  for(var i=0;i<list.length;i++){
-    var f=list[i];
-    if(isImage(f)){
-      if(!imgLimits||!imgLimits.images){note.push('Фото тут не читаються. Вставте текст вручну.');continue}
-      f._url=URL.createObjectURL(f); ui.files.push(f);
-    } else if(/\.(txt|md|csv)$/i.test(f.name)||(f.type&&f.type.indexOf('text/')===0)){
-      try{
-        var txt=(await f.text()).slice(0,20000), ta=$('#hw-raw');
-        ta.value=(ta.value?ta.value+'\n\n':'')+'Файл '+f.name+':\n'+txt;
-      }catch(err){note.push('Не вдалося прочитати '+f.name)}
-    } else note.push(f.name+': цей формат не читаю, скопіюйте текст у поле.');
-  }
-  e.target.value=''; renderThumbs();
-  if(note.length)toast(note[0]);
-}
-var AI_ERR={not_granted:'Доступ до Claude для цієї сторінки не дозволено.',rate_limited:'Забагато запитів. Спробуйте трохи пізніше.',image_rejected:'Не вдалося прочитати фото. Спробуйте інше.',refused:'Claude не зміг опрацювати ці дані. Змініть текст або фото.',invalid_json:'Не вдалося розібрати відповідь. Спробуйте ще раз.',upstream_error:'Збій зʼєднання. Спробуйте ще раз.',session_expired:'Увійдіть в акаунт ще раз.',prompt_too_large:'Забагато тексту. Скоротіть його.'};
-async function parseWithClaude(){
-  var st=$('#hw-ai-status'), btn=$('#hw-parse');
-  if(ui.aiCtl){ui.aiCtl.abort();return}
-  var raw=$('#hw-raw').value.trim(), imgs=ui.files.filter(isImage);
-  if(!raw&&!imgs.length){st.textContent='Вставте текст або додайте фото.';return}
-  var now=new Date();
-  var prompt='Ти допомагаєш старості студентської групи оформити домашнє завдання з вхідних даних (текст і, можливо, фото).\n'
-   +'Сьогодні '+todayStr()+' ('+WEEKDAYS[now.getDay()]+').\n'
-   +'Поверни лише один JSON-обʼєкт такого вигляду: {"subject":"","teacher":"","task":"","deadline":"","time":"","submit":"","notes":""}.\n'
-   +'Правила: нічого не вигадуй, якщо чогось немає у даних, залиш порожній рядок. subject: назва предмета. task: суть завдання українською, зі збереженням номерів задач, сторінок, варіантів і посилань. '
-   +'deadline у форматі YYYY-MM-DD; якщо сказано «до пʼятниці» чи «наступного вівторка», обчисли найближчу майбутню дату відносно сьогодні. time у форматі HH:MM. submit: як і куди здавати. notes: інші важливі деталі.\n\n'
-   +'Текст від користувача:\n'+(raw||'(немає, дивись фото)');
-  var ctl=new AbortController(); ui.aiCtl=ctl; btn.textContent='Зупинити'; st.textContent='Claude читає…';
-  try{
-    var opts={signal:ctl.signal,modelTier:'default'};
-    if(imgs.length)opts.images=imgs.slice(0,(imgLimits&&imgLimits.images&&imgLimits.images.maxCount)||4);
-    var r=await sm.json(prompt,opts);
-    if(!r||typeof r!=='object'||Array.isArray(r))throw {code:'invalid_json'};
-    var s=function(v){return typeof v==='string'?v.trim():''};
-    if(s(r.subject))$('#hw-subject').value=s(r.subject);
-    if(s(r.teacher))$('#hw-teacher').value=s(r.teacher);
-    if(s(r.task))$('#hw-task').value=s(r.task);
-    if(s(r.submit))$('#hw-submit').value=s(r.submit);
-    if(s(r.notes))$('#hw-notes').value=s(r.notes);
-    if(/^\d{4}-\d{2}-\d{2}$/.test(s(r.deadline)))$('#hw-date').value=s(r.deadline);
-    if(/^\d{2}:\d{2}$/.test(s(r.time)))$('#hw-time').value=s(r.time);
-    ui.manualOut=false;$('#out-reset').hidden=true;updateOutput();
-    st.textContent='Поля заповнено. Перевірте їх перед копіюванням.';
-  }catch(e){
-    st.textContent=(e&&e.code==='cancelled')?'Зупинено.':(AI_ERR[e&&e.code]||'Не вийшло. Спробуйте ще раз.');
-  }finally{ui.aiCtl=null;btn.textContent='Заповнити поля з Claude'}
-}
-function bindHomework(){
-  ['#hw-subject','#hw-teacher','#hw-task','#hw-date','#hw-time','#hw-submit','#hw-notes','#hw-emoji'].forEach(function(id){
-    $(id).addEventListener('input',updateOutput); $(id).addEventListener('change',updateOutput);
-  });
-  $('#hw-out').addEventListener('input',function(){ui.manualOut=true;$('#out-reset').hidden=false});
-  $('#out-reset').addEventListener('click',function(){ui.manualOut=false;$('#out-reset').hidden=true;updateOutput()});
-  $('#hw-copy').addEventListener('click',function(){
-    if(!ui.manualOut)updateOutput();
-    var v=$('#hw-out').value; if(!v.trim()){toast('Спочатку заповніть поля');return}
-    copyText(v,$('#hw-out'));
-  });
-  $('#hw-save').addEventListener('click',saveHw);
-  $('#hw-new').addEventListener('click',resetForm);
-  $('#hw-files').addEventListener('change',onFiles);
-  $('#hw-parse').addEventListener('click',parseWithClaude);
-}
+        ['dragleave', 'dragend'].forEach(evt => {
+            dropZone.addEventListener(evt, () => dropZone.classList.remove('drop-zone-active'));
+        });
 
-/* ---------- загальне ---------- */
-function renderAll(){
-  $('#demo-note').hidden=!state.demo;
-  $('#today').textContent=fmtLong(todayStr());
-  refreshSubjects();
-  if(ui.tab==='att')renderAttendance();
-  if(ui.tab==='jr')renderJournal();
-  if(ui.tab==='grp')renderGroup();
-  if(ui.tab==='hw')renderHwList();
-}
-async function cap(n){try{return window.claude&&window.claude.use?await window.claude.use(n):null}catch(e){return null}}
-async function connect(){
-  loadTimer=setTimeout(function(){setStatus('local')},10000);
-  var res=await Promise.all([cap('db'),cap('user'),cap('downloads'),cap('sample')]);
-  var dbm=res[0], user=res[1]; dl=res[2]; sm=res[3];
-  $('#xl-btn').hidden=!dl; $('#xl-note').hidden=!!dl;
-  $('#hw-parse').hidden=!sm; $('#hw-ai-status').hidden=!sm;
-  if(sm){try{imgLimits=await sm.limits()}catch(e){imgLimits=null}}
-  var canImg=!!(imgLimits&&imgLimits.images);
-  $('#hw-files').setAttribute('accept',canImg?'image/*,.txt,.md,.csv':'.txt,.md,.csv');
-  $('#hw-fhint').textContent=sm
-    ?(canImg?'Фото читає Claude. З файлів беру текст .txt, .md, .csv. Для PDF і Word скопіюйте текст у поле вище.':'Фото тут не читаються. З файлів беру текст .txt, .md, .csv; для PDF і Word скопіюйте текст у поле вище.')
-    :'Заповніть поля вручну або вставте текст у поле вище. З файлів беру текст .txt, .md, .csv.';
-  var id=null; try{id=user&&user.id?await user.id():null}catch(e){id=null}
-  if(!dbm||!id){clearTimeout(loadTimer);setStatus('local');return}
-  ref=dbm.doc('data/users/'+id+'/app');
-  ref.onSnapshot(function(snap){
-    if(!snap.metadata.fromCache)clearTimeout(loadTimer);
-    var d=snap.exists?snap.data():null;
-    var busy=!!saveTimer||saving;
-    if(d&&d.data&&typeof d.updatedAt==='number'&&!snap.metadata.hasPendingWrites&&!busy&&d.updatedAt>(state.updatedAt||0)){
-      state=normalize(d.data); state.updatedAt=d.updatedAt; lsSave();
-      if(!state.sessions.some(function(s){return s.id===ui.sessionId}))ui.sessionId=null;
-      renderAll();
-    }
-    if(!snap.metadata.fromCache){
-      var remoteAt=d&&typeof d.updatedAt==='number'?d.updatedAt:0;
-      if(!state.demo&&hasContent()&&remoteAt<(state.updatedAt||0))scheduleSave(); else if(!busy)setStatus('saved');
-    }
-  },function(){setStatus('local')});
-}
-function init(){
-  $$('.tab').forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'))})});
-  document.addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('[data-go]');if(g)showTab(g.getAttribute('data-go'))});
-  armed($('#demo-clear'),'Точно очистити?',function(){
-    var n=emptyState(); state=n; ui.sessionId=null; commit(); resetForm(); renderAll(); showTab('grp'); toast('Починаємо з чистого журналу');
-  });
-  var d=$('#sf-date'); d.value=todayStr();
-  bindAttendance(); bindJournal(); bindGroup(); bindHomework();
-  if(state.demo&&state.homework[0])fillForm(state.homework[0],true); else updateOutput();
-  var tab='att'; try{tab=localStorage.getItem(TAB_KEY)||'att'}catch(e){}
-  if(['att','jr','grp','hw'].indexOf(tab)<0)tab='att';
-  $('#today').textContent=fmtLong(todayStr());
-  setStatus('connecting');
-  showTab(tab); renderAll();
-  connect();
-}
-init();
-})();
-</script>
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drop-zone-active');
+            if (e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
 
-</body></html>
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFiles(e.target.files);
+                fileInput.value = '';
+            }
+        });
+
+        // Додавання файлів у стан
+        function handleFiles(fileList) {
+            let added = 0;
+            Array.from(fileList).forEach(file => {
+                const category = detectCategory(file);
+                if (category === 'unknown') {
+                    showToast(`Непідтримуваний формат: ${file.name}`, 'warning');
+                    return;
+                }
+
+                const ext = getFileExtension(file.name);
+                const id = 'f_' + Math.random().toString(36).substring(2, 10);
+
+                // Автоматичний підбір формату за замовчуванням
+                let defaultTarget = 'pdf';
+                if (ext === 'docx') {
+                    defaultTarget = 'pdf';
+                } else if (ext === 'pdf') {
+                    defaultTarget = 'png';
+                } else if (category === 'image') {
+                    const normExt = ext === 'jpg' ? 'jpeg' : ext;
+                    defaultTarget = ['png', 'jpeg', 'webp', 'pdf'].find(f => f !== normExt) || 'png';
+                } else {
+                    if (ext === 'md') defaultTarget = 'pdf';
+                    else if (ext === 'html' || ext === 'htm') defaultTarget = 'pdf';
+                    else if (ext === 'json') defaultTarget = 'csv';
+                    else if (ext === 'csv') defaultTarget = 'json';
+                    else defaultTarget = 'pdf';
+                }
+
+                const item = {
+                    id,
+                    file,
+                    name: file.name,
+                    originalExt: ext,
+                    originalSize: file.size,
+                    category,
+                    targetFormat: defaultTarget,
+                    status: 'idle',
+                    errorMsg: '',
+                    // Для зображень
+                    quality: 85,
+                    origWidth: null,
+                    origHeight: null,
+                    width: '',
+                    height: '',
+                    keepAspect: true,
+                    origUrl: null,
+                    // Для PDF -> зображення
+                    pdfPageMode: 'first', // 'first' або 'all' (склеєні сторінки)
+                    // Результат
+                    resultBlob: null,
+                    resultUrl: null,
+                    resultSize: null,
+                    resultTextPreview: null,
+                    origTextPreview: null,
+                    resultIsImage: false,
+                    resultIsPdf: false,
+                    resultFilename: ''
+                };
+
+                if (category === 'image') {
+                    item.origUrl = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = () => {
+                        item.origWidth = img.width;
+                        item.origHeight = img.height;
+                        item.width = img.width;
+                        item.height = img.height;
+                        renderFileList();
+                    };
+                    img.src = item.origUrl;
+                }
+
+                filesState.push(item);
+                added++;
+            });
+
+            if (added > 0) {
+                showToast(`Додано файлів: ${added}`, 'success');
+                renderFileList();
+            }
+        }
+
+        // Очистити все
+        clearAllBtn.addEventListener('click', () => {
+            filesState.forEach(item => {
+                if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+                if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            });
+            filesState = [];
+            globalProgressContainer.classList.add('hidden');
+            renderFileList();
+            showToast('Список очищено', 'info');
+        });
+
+        // Конвертувати все
+        convertAllBtn.addEventListener('click', async () => {
+            const toConvert = filesState.filter(f => activeTab === 'all' || f.category === activeTab);
+            if (!toConvert.length) return;
+
+            globalProgressContainer.classList.remove('hidden');
+            let completed = 0;
+
+            for (const item of toConvert) {
+                globalProgressLabel.textContent = `Конвертація: ${item.name} (${completed + 1}/${toConvert.length})`;
+                await convertItem(item.id);
+                completed++;
+                const pct = Math.round((completed / toConvert.length) * 100);
+                globalProgressBar.style.width = `${pct}%`;
+                globalProgressPercent.textContent = `${pct}%`;
+            }
+
+            globalProgressLabel.textContent = 'Усі файли успішно оброблено!';
+            showToast('Пакетну конвертацію завершено', 'success');
+            setTimeout(() => {
+                globalProgressContainer.classList.add('hidden');
+                globalProgressBar.style.width = '0%';
+            }, 2500);
+        });
+
+        // Рендер списку файлів
+        function renderFileList() {
+            const filtered = filesState.filter(f => activeTab === 'all' || f.category === activeTab);
+            fileCountBadge.textContent = filesState.length;
+
+            if (filesState.length === 0) {
+                queueControls.classList.add('hidden');
+                fileListEl.innerHTML = '';
+                return;
+            }
+
+            queueControls.classList.remove('hidden');
+            fileListEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                fileListEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">
+                        У цій категорії поки немає файлів. Перетягніть файли вище або перемкніть вкладку на «Всі файли».
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 transition-all hover:shadow-md fade-in';
+
+                const isImg = item.category === 'image';
+                const isDocx = item.originalExt === 'docx';
+                const isPdf = item.originalExt === 'pdf';
+                const formats = getTargetFormatsForItem(item);
+                const showQuality = isImg && (item.targetFormat === 'jpeg' || item.targetFormat === 'webp');
+
+                // Іконка або прев'ю мініатюри
+                let thumbHtml = '';
+                if (isImg && item.origUrl) {
+                    thumbHtml = `<img src="${item.origUrl}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100">`;
+                } else if (isDocx) {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex flex-col items-center justify-center flex-shrink-0 border border-blue-100 font-extrabold text-[10px]">
+                                    <i data-lucide="file-text" class="w-5 h-5 mb-0.5"></i>DOCX
+                                 </div>`;
+                } else if (isPdf) {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex flex-col items-center justify-center flex-shrink-0 border border-rose-100 font-extrabold text-[10px]">
+                                    <i data-lucide="file" class="w-5 h-5 mb-0.5"></i>PDF
+                                 </div>`;
+                } else {
+                    thumbHtml = `<div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0 border border-brand-100">
+                                    <i data-lucide="file-code" class="w-6 h-6"></i>
+                                 </div>`;
+                }
+
+                // Бейдж статусу / різниці розмірів
+                let statusHtml = '';
+                if (item.status === 'converting') {
+                    statusHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600"><i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Конвертація...</span>`;
+                } else if (item.status === 'done') {
+                    const diffPct = item.originalSize > 0 ? Math.round(((item.resultSize - item.originalSize) / item.originalSize) * 100) : 0;
+                    const diffColor = diffPct <= 0 ? 'text-emerald-600 bg-emerald-50 border-emerald-100' : 'text-amber-600 bg-amber-50 border-amber-100';
+                    const diffSign = diffPct > 0 ? '+' : '';
+                    statusHtml = `
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-semibold text-emerald-600 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Готово</span>
+                            <span class="text-slate-400">•</span>
+                            <span class="font-medium text-slate-700">${formatBytes(item.originalSize)} → <strong>${formatBytes(item.resultSize)}</strong></span>
+                            <span class="px-1.5 py-0.5 rounded-md border font-semibold ${diffColor}">${diffSign}${diffPct}%</span>
+                        </div>`;
+                } else if (item.status === 'error') {
+                    statusHtml = `<span class="text-xs font-semibold text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> ${item.errorMsg}</span>`;
+                } else {
+                    statusHtml = `<span class="text-xs text-slate-500">${formatBytes(item.originalSize)} ${item.origWidth ? `• ${item.origWidth}×${item.origHeight} px` : ''}</span>`;
+                }
+
+                // Налаштування зображення
+                const imageSettingsHtml = isImg && item.targetFormat !== 'pdf' ? `
+                    <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                        <div class="sm:col-span-5 ${showQuality ? '' : 'opacity-40 pointer-events-none'}">
+                            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                                <span>Якість (${item.targetFormat.toUpperCase()})</span>
+                                <span class="text-brand-600">${item.quality}%</span>
+                            </div>
+                            <input type="range" min="10" max="100" value="${item.quality}"
+                                onchange="updateItemQuality('${item.id}', this.value)"
+                                oninput="this.previousElementSibling.lastElementChild.textContent = this.value + '%'"
+                                class="w-full">
+                        </div>
+                        <div class="sm:col-span-7 flex flex-wrap items-center gap-2 sm:justify-end">
+                            <span class="text-xs font-semibold text-slate-600 mr-1">Розмір (px):</span>
+                            <input type="number" min="1" max="10000" value="${item.width}" placeholder="Ш"
+                                onchange="updateItemSize('${item.id}', 'width', this.value)"
+                                class="w-20 px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                            <button type="button" onclick="toggleAspect('${item.id}')" title="Зберігати пропорції"
+                                class="p-1.5 rounded-lg border transition-colors ${item.keepAspect ? 'bg-brand-50 border-brand-200 text-brand-600' : 'bg-slate-50 border-slate-200 text-slate-400'}">
+                                <i data-lucide="${item.keepAspect ? 'link' : 'unlink'}" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <input type="number" min="1" max="10000" value="${item.height}" placeholder="В"
+                                onchange="updateItemSize('${item.id}', 'height', this.value)"
+                                class="w-20 px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                        </div>
+                    </div>
+                ` : '';
+
+                // Налаштування для PDF -> зображення
+                const pdfSettingsHtml = isPdf && (item.targetFormat === 'png' || item.targetFormat === 'jpeg') ? `
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-semibold text-slate-600">Сторінки для рендеру:</span>
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                            <button type="button" onclick="updatePdfPageMode('${item.id}', 'first')"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-all ${item.pdfPageMode === 'first' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">
+                                Лише перша
+                            </button>
+                            <button type="button" onclick="updatePdfPageMode('${item.id}', 'all')"
+                                class="px-3 py-1 rounded-lg text-xs font-semibold transition-all ${item.pdfPageMode === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">
+                                Усі сторінки (довге фото)
+                            </button>
+                        </div>
+                    </div>
+                ` : '';
+
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            ${thumbHtml}
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-slate-900 truncate" title="${item.name}">${item.name}</p>
+                                <div class="mt-1">${statusHtml}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap flex-shrink-0">
+                            <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase">у</span>
+                                <select onchange="updateTargetFormat('${item.id}', this.value)"
+                                    class="bg-transparent text-xs font-bold text-slate-800 uppercase focus:outline-none cursor-pointer">
+                                    ${formats.map(f => `<option value="${f}" ${item.targetFormat === f ? 'selected' : ''}>${f}</option>`).join('')}
+                                </select>
+                            </div>
+
+                            ${item.status === 'done' ? `
+                                <button onclick="openPreview('${item.id}')" title="Переглянути результат"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                    <span class="hidden md:inline">Перегляд</span>
+                                </button>
+                                <a href="${item.resultUrl}" download="${item.resultFilename}"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-sm">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    Завантажити
+                                </a>
+                            ` : `
+                                <button onclick="convertItem('${item.id}')" ${item.status === 'converting' ? 'disabled' : ''}
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors shadow-sm">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${item.status === 'converting' ? 'animate-spin' : ''}"></i>
+                                    Конвертувати
+                                </button>
+                            `}
+
+                            <button onclick="removeItem('${item.id}')" title="Видалити"
+                                class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${imageSettingsHtml}
+                    ${pdfSettingsHtml}
+                `;
+
+                fileListEl.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Методи оновлення стану елементів
+        window.updateTargetFormat = (id, format) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.targetFormat = format;
+            if (item.status === 'done') {
+                item.status = 'idle';
+                if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+                item.resultUrl = null;
+            }
+            renderFileList();
+        };
+
+        window.updatePdfPageMode = (id, mode) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.pdfPageMode = mode;
+            if (item.status === 'done') item.status = 'idle';
+            renderFileList();
+        };
+
+        window.updateItemQuality = (id, val) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.quality = parseInt(val, 10);
+            if (item.status === 'done') item.status = 'idle';
+        };
+
+        window.toggleAspect = (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+            item.keepAspect = !item.keepAspect;
+            renderFileList();
+        };
+
+        window.updateItemSize = (id, dim, val) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item || !item.origWidth || !item.origHeight) return;
+            const num = parseInt(val, 10);
+            if (isNaN(num) || num <= 0) return;
+
+            if (dim === 'width') {
+                item.width = num;
+                if (item.keepAspect) item.height = Math.round((num / item.origWidth) * item.origHeight);
+            } else {
+                item.height = num;
+                if (item.keepAspect) item.width = Math.round((num / item.origHeight) * item.origWidth);
+            }
+            if (item.status === 'done') item.status = 'idle';
+            renderFileList();
+        };
+
+        window.removeItem = (id) => {
+            const idx = filesState.findIndex(f => f.id === id);
+            if (idx === -1) return;
+            const item = filesState[idx];
+            if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+            if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            filesState.splice(idx, 1);
+            renderFileList();
+        };
+
+        // Головний маршрутизатор конвертації
+        window.convertItem = async (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item) return;
+
+            item.status = 'converting';
+            item.errorMsg = '';
+            item.resultIsImage = false;
+            item.resultIsPdf = false;
+            renderFileList();
+
+            await new Promise(r => setTimeout(r, 80));
+
+            try {
+                if (item.originalExt === 'docx') {
+                    await convertDocxFile(item);
+                } else if (item.originalExt === 'pdf') {
+                    await convertPdfFile(item);
+                } else if (item.category === 'image') {
+                    if (item.targetFormat === 'pdf') {
+                        await convertImageToPdf(item);
+                    } else {
+                        await convertImage(item);
+                    }
+                } else {
+                    await convertDataFile(item);
+                }
+                item.status = 'done';
+            } catch (err) {
+                console.error(err);
+                item.status = 'error';
+                item.errorMsg = err.message || 'Помилка конвертації';
+                showToast(`Помилка: ${item.name} — ${item.errorMsg}`, 'error');
+            }
+            renderFileList();
+        };
+
+        // Допоміжна функція: HTML -> PDF Blob через html2pdf.js (підтримує кирилицю)
+        async function htmlToPdfBlob(htmlInnerContent, filename) {
+            if (!window.html2pdf) throw new Error('Бібліотека html2pdf.js не завантажена');
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'fixed';
+            wrapper.style.left = '-9999px';
+            wrapper.style.top = '0';
+            wrapper.innerHTML = `<div class="pdf-doc-surface">${htmlInnerContent}</div>`;
+            document.body.appendChild(wrapper);
+
+            try {
+                const target = wrapper.firstElementChild;
+                const opt = {
+                    margin: 0,
+                    filename: filename,
+                    image: { type: 'jpeg', quality: 0.96 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                };
+                const pdfBlob = await html2pdf().set(opt).from(target).outputPdf('blob');
+                return pdfBlob;
+            } finally {
+                document.body.removeChild(wrapper);
+            }
+        }
+
+        function setItemResult(item, blob, ext, { isImage = false, isPdf = false, textPreview = null } = {}) {
+            if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            item.resultBlob = blob;
+            item.resultSize = blob.size;
+            item.resultUrl = URL.createObjectURL(blob);
+            item.resultIsImage = isImage;
+            item.resultIsPdf = isPdf;
+            item.resultTextPreview = textPreview;
+            const baseName = item.name.replace(/\.[^/.]+$/, '');
+            item.resultFilename = `${baseName}.${ext === 'jpeg' ? 'jpg' : ext}`;
+        }
+
+        // 1. Конвертація Word (.docx) -> PDF / HTML / TXT / Markdown
+        async function convertDocxFile(item) {
+            if (!window.mammoth) throw new Error('Бібліотека mammoth.js не завантажена');
+            const arrayBuffer = await item.file.arrayBuffer();
+            const dst = item.targetFormat;
+
+            const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+            const rawHtml = htmlResult.value || '<p>(Порожній документ)</p>';
+            const rawTextResult = await mammoth.extractRawText({ arrayBuffer });
+            const rawText = (rawTextResult.value || '').trim();
+            item.origTextPreview = rawText;
+
+            if (dst === 'pdf') {
+                const pdfBlob = await htmlToPdfBlob(rawHtml, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+                setItemResult(item, pdfBlob, 'pdf', { isPdf: true, textPreview: rawText });
+            } else if (dst === 'html') {
+                const fullHtml = `<!DOCTYPE html>\n<html lang="uk">\n<head>\n<meta charset="UTF-8">\n<title>${escapeHtml(item.name)}</title>\n<style>body{font-family:Inter,Arial,sans-serif;max-width:800px;margin:2rem auto;padding:0 1.25rem;line-height:1.65;color:#1e293b}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:8px}img{max-width:100%}</style>\n</head>\n<body>\n${rawHtml}\n</body>\n</html>`;
+                setItemResult(item, new Blob([fullHtml], { type: 'text/html;charset=utf-8' }), 'html', { textPreview: fullHtml });
+            } else if (dst === 'md') {
+                const md = htmlToMarkdown(rawHtml);
+                setItemResult(item, new Blob([md], { type: 'text/markdown;charset=utf-8' }), 'md', { textPreview: md });
+            } else {
+                setItemResult(item, new Blob([rawText], { type: 'text/plain;charset=utf-8' }), 'txt', { textPreview: rawText });
+            }
+        }
+
+        // Простий конвертер HTML -> Markdown для .docx -> .md
+        function htmlToMarkdown(html) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            function walk(node) {
+                if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+                if (node.nodeType !== Node.ELEMENT_NODE) return '';
+                const tag = node.tagName.toLowerCase();
+                const inner = Array.from(node.childNodes).map(walk).join('');
+                switch (tag) {
+                    case 'h1': return `\n# ${inner.trim()}\n\n`;
+                    case 'h2': return `\n## ${inner.trim()}\n\n`;
+                    case 'h3': return `\n### ${inner.trim()}\n\n`;
+                    case 'p': return `${inner.trim()}\n\n`;
+                    case 'strong': case 'b': return `**${inner}**`;
+                    case 'em': case 'i': return `*${inner}*`;
+                    case 'li': return `- ${inner.trim()}\n`;
+                    case 'ul': case 'ol': return `${inner}\n`;
+                    case 'br': return '\n';
+                    case 'a': return `[${inner}](${node.getAttribute('href') || ''})`;
+                    default: return inner;
+                }
+            }
+            return walk(doc.body).replace(/\n{3,}/g, '\n\n').trim();
+        }
+
+        // 2. Конвертація PDF -> PNG / JPEG / TXT
+        async function convertPdfFile(item) {
+            if (!window.pdfjsLib) throw new Error('Бібліотека PDF.js не завантажена');
+            const arrayBuffer = await item.file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const dst = item.targetFormat;
+
+            if (dst === 'txt') {
+                let fullText = '';
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(t => t.str).join(' ');
+                    fullText += `--- Сторінка ${p} ---\n${pageText}\n\n`;
+                }
+                const clean = fullText.trim();
+                item.origTextPreview = `PDF документ (${pdf.numPages} стор.)`;
+                setItemResult(item, new Blob([clean], { type: 'text/plain;charset=utf-8' }), 'txt', { textPreview: clean });
+                return;
+            }
+
+            // Рендер сторінок у Canvas (PNG / JPEG)
+            const pagesToRender = item.pdfPageMode === 'all' ? pdf.numPages : 1;
+            const scale = 1.6;
+            const renderedCanvases = [];
+            let totalHeight = 0;
+            let maxWidth = 0;
+
+            for (let p = 1; p <= pagesToRender; p++) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale });
+                const c = document.createElement('canvas');
+                c.width = viewport.width;
+                c.height = viewport.height;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                renderedCanvases.push(c);
+                totalHeight += c.height;
+                maxWidth = Math.max(maxWidth, c.width);
+            }
+
+            const finalCanvas = document.createElement('canvas');
+            finalCanvas.width = maxWidth;
+            finalCanvas.height = totalHeight;
+            const fctx = finalCanvas.getContext('2d');
+            fctx.fillStyle = '#FFFFFF';
+            fctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+            let yOffset = 0;
+            for (const c of renderedCanvases) {
+                fctx.drawImage(c, 0, yOffset);
+                yOffset += c.height;
+            }
+
+            const mime = dst === 'jpeg' ? 'image/jpeg' : 'image/png';
+            const blob = await new Promise((res, rej) =>
+                finalCanvas.toBlob(b => b ? res(b) : rej(new Error('Не вдалося відрендерити PDF')), mime, 0.92)
+            );
+            setItemResult(item, blob, dst, { isImage: true });
+        }
+
+        // 3. Конвертація зображення -> PDF
+        async function convertImageToPdf(item) {
+            const imgHtml = `<div style="text-align:center;"><img src="${item.origUrl}" style="max-width:100%;max-height:255mm;object-fit:contain;" /></div>`;
+            const pdfBlob = await htmlToPdfBlob(imgHtml, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+            setItemResult(item, pdfBlob, 'pdf', { isPdf: true });
+        }
+
+        // 4. Конвертація зображень через HTML5 Canvas
+        function convertImage(item) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const targetW = parseInt(item.width, 10) || img.width;
+                    const targetH = parseInt(item.height, 10) || img.height;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx = canvas.getContext('2d');
+
+                    if (item.targetFormat === 'jpeg' || item.targetFormat === 'bmp') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, targetW, targetH);
+                    }
+
+                    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                    const mimeMap = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp' };
+                    const mime = mimeMap[item.targetFormat] || 'image/png';
+                    const q = (item.targetFormat === 'jpeg' || item.targetFormat === 'webp') ? item.quality / 100 : undefined;
+
+                    if (item.targetFormat === 'bmp') {
+                        const bmpBlob = canvasToBmpBlob(canvas);
+                        setItemResult(item, bmpBlob, 'bmp', { isImage: true });
+                        resolve();
+                        return;
+                    }
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) return reject(new Error('Не вдалося створити зображення'));
+                        setItemResult(item, blob, item.targetFormat, { isImage: true });
+                        resolve();
+                    }, mime, q);
+                };
+                img.onerror = () => reject(new Error('Не вдалося прочитати зображення'));
+                img.src = item.origUrl;
+            });
+        }
+
+        // Власний генератор 24-bit BMP
+        function canvasToBmpBlob(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+            const rowSize = Math.floor((24 * w + 31) / 32) * 4;
+            const pixelArraySize = rowSize * h;
+            const fileSize = 54 + pixelArraySize;
+            const buffer = new ArrayBuffer(fileSize);
+            const view = new DataView(buffer);
+
+            view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+            view.setUint32(2, fileSize, true);
+            view.setUint32(10, 54, true);
+            view.setUint32(14, 40, true);
+            view.setInt32(18, w, true);
+            view.setInt32(22, -h, true);
+            view.setUint16(26, 1, true);
+            view.setUint16(28, 24, true);
+            view.setUint32(34, pixelArraySize, true);
+
+            let pos = 54;
+            for (let y = 0; y < h; y++) {
+                let rowPos = pos;
+                for (let x = 0; x < w; x++) {
+                    const i = (y * w + x) * 4;
+                    view.setUint8(rowPos++, imgData[i + 2]);
+                    view.setUint8(rowPos++, imgData[i + 1]);
+                    view.setUint8(rowPos++, imgData[i]);
+                }
+                pos += rowSize;
+            }
+            return new Blob([buffer], { type: 'image/bmp' });
+        }
+
+        // 5. Конвертація даних та тексту (включно з TXT/MD/HTML/JSON/CSV -> PDF)
+        async function convertDataFile(item) {
+            const text = await item.file.text();
+            item.origTextPreview = text;
+            const srcExt = item.originalExt === 'htm' ? 'html' : item.originalExt;
+            const dst = item.targetFormat;
+
+            if (dst === 'pdf') {
+                let htmlInner = '';
+                if (srcExt === 'md') {
+                    htmlInner = markdownToHtmlBody(text);
+                } else if (srcExt === 'html') {
+                    const doc = new DOMParser().parseFromString(text, 'text/html');
+                    doc.querySelectorAll('script').forEach(el => el.remove());
+                    htmlInner = doc.body.innerHTML;
+                } else {
+                    htmlInner = `<pre>${escapeHtml(text)}</pre>`;
+                }
+                const pdfBlob = await htmlToPdfBlob(htmlInner, item.name.replace(/\.[^/.]+$/, '') + '.pdf');
+                setItemResult(item, pdfBlob, 'pdf', { isPdf: true, textPreview: text });
+                return;
+            }
+
+            let output = '';
+            let mime = 'text/plain;charset=utf-8';
+
+            if (srcExt === dst) {
+                output = text;
+            } else if (srcExt === 'json' && dst === 'csv') {
+                output = jsonToCsv(text);
+                mime = 'text/csv;charset=utf-8';
+            } else if (srcExt === 'csv' && dst === 'json') {
+                output = csvToJson(text);
+                mime = 'application/json;charset=utf-8';
+            } else if (srcExt === 'md' && dst === 'html') {
+                output = markdownToHtml(text);
+                mime = 'text/html;charset=utf-8';
+            } else if (srcExt === 'html' && dst === 'txt') {
+                output = htmlToText(text);
+            } else if (dst === 'json') {
+                output = JSON.stringify({ content: text.split(/\r?\n/) }, null, 2);
+                mime = 'application/json;charset=utf-8';
+            } else if (dst === 'csv') {
+                const lines = text.split(/\r?\n/);
+                output = 'row,content\n' + lines.map((l, i) => `${i + 1},"${l.replace(/"/g, '""')}"`).join('\n');
+                mime = 'text/csv;charset=utf-8';
+            } else if (dst === 'html') {
+                output = `<!DOCTYPE html>\n<html lang="uk">\n<head><meta charset="UTF-8"><title>${escapeHtml(item.name)}</title></head>\n<body>\n<pre>${escapeHtml(text)}</pre>\n</body>\n</html>`;
+                mime = 'text/html;charset=utf-8';
+            } else {
+                output = srcExt === 'html' ? htmlToText(text) : text;
+            }
+
+            setItemResult(item, new Blob([output], { type: mime }), dst, { textPreview: output });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function jsonToCsv(jsonStr) {
+            const data = JSON.parse(jsonStr);
+            const arr = Array.isArray(data) ? data : [data];
+            if (!arr.length) return '';
+            const headers = Array.from(new Set(arr.flatMap(obj => typeof obj === 'object' && obj !== null ? Object.keys(obj) : ['value'])));
+            const rows = arr.map(obj => {
+                if (typeof obj !== 'object' || obj === null) return `"${String(obj).replace(/"/g, '""')}"`;
+                return headers.map(h => {
+                    const val = obj[h] === undefined || obj[h] === null ? '' : (typeof obj[h] === 'object' ? JSON.stringify(obj[h]) : String(obj[h]));
+                    return `"${val.replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+            return [headers.join(','), ...rows].join('\n');
+        }
+
+        function csvToJson(csvStr) {
+            const lines = csvStr.trim().split(/\r?\n/);
+            if (lines.length < 1) return '[]';
+            const parseLine = (line) => {
+                const res = [];
+                let cur = '', inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQuotes = !inQuotes;
+                    } else if (ch === ',' && !inQuotes) {
+                        res.push(cur); cur = '';
+                    } else cur += ch;
+                }
+                res.push(cur);
+                return res;
+            };
+            const headers = parseLine(lines[0]).map(h => h.trim());
+            const result = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const vals = parseLine(lines[i]);
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h || `col_${idx + 1}`] = vals[idx] !== undefined ? vals[idx] : ''; });
+                result.push(obj);
+            }
+            return JSON.stringify(result, null, 2);
+        }
+
+        function markdownToHtmlBody(md) {
+            let html = escapeHtml(md);
+            html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+            html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+            html = html.replace(/\*(.*?)\*/gim, '<em>$1</em>');
+            html = html.replace(/`([^`]+)`/gim, '<code>$1</code>');
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/gim, '<a href="$2">$1</a>');
+            html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
+            return html.split('\n\n').map(block => {
+                block = block.trim();
+                if (!block) return '';
+                if (/^<(h[1-6]|ul|li|pre)/.test(block)) return block;
+                return `<p>${block.replace(/\n/g, '<br>')}</p>`;
+            }).join('\n');
+        }
+
+        function markdownToHtml(md) {
+            return `<!DOCTYPE html>\n<html lang="uk">\n<head>\n<meta charset="UTF-8">\n<title>Конвертований Markdown</title>\n<style>body{font-family:Inter,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1e293b}code{background:#f1f5f9;padding:2px 6px;border-radius:4px}</style>\n</head>\n<body>\n${markdownToHtmlBody(md)}\n</body>\n</html>`;
+        }
+
+        function htmlToText(htmlStr) {
+            const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+            doc.querySelectorAll('script, style').forEach(el => el.remove());
+            return (doc.body.textContent || doc.body.innerText || '').trim();
+        }
+
+        // Модальне вікно попереднього перегляду
+        window.openPreview = (id) => {
+            const item = filesState.find(f => f.id === id);
+            if (!item || item.status !== 'done') return;
+
+            previewModalTitle.textContent = item.name;
+            previewModalSubtitle.textContent = `${item.originalExt.toUpperCase()} (${formatBytes(item.originalSize)}) → ${item.targetFormat.toUpperCase()} (${formatBytes(item.resultSize)})`;
+            previewDownloadBtn.href = item.resultUrl;
+            previewDownloadBtn.download = item.resultFilename;
+            previewDownloadBtn.classList.remove('hidden');
+
+            if (item.resultIsPdf) {
+                previewModalBody.innerHTML = `
+                    <div class="flex flex-col h-[60vh]">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Готовий PDF документ</span>
+                        <iframe src="${item.resultUrl}" class="w-full flex-grow rounded-2xl border border-slate-200 bg-white"></iframe>
+                    </div>
+                `;
+            } else if (item.category === 'image' && item.resultIsImage) {
+                previewModalBody.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">До (${item.originalExt.toUpperCase()} • ${formatBytes(item.originalSize)})</span>
+                            <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-center min-h-[240px] shadow-inner">
+                                <img src="${item.origUrl}" class="max-h-72 w-auto object-contain rounded-lg">
+                            </div>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Після (${item.targetFormat.toUpperCase()} • ${formatBytes(item.resultSize)})</span>
+                            <div class="bg-white border border-brand-200 rounded-2xl p-3 flex items-center justify-center min-h-[240px] shadow-inner">
+                                <img src="${item.resultUrl}" class="max-h-72 w-auto object-contain rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (item.resultIsImage) {
+                previewModalBody.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2 self-start">Результат (${item.targetFormat.toUpperCase()} • ${formatBytes(item.resultSize)})</span>
+                        <div class="bg-white border border-brand-200 rounded-2xl p-3 w-full flex items-center justify-center shadow-inner">
+                            <img src="${item.resultUrl}" class="max-h-[60vh] w-auto object-contain rounded-lg">
+                        </div>
+                    </div>
+                `;
+            } else {
+                const origSnippet = escapeHtml((item.origTextPreview || '').slice(0, 4000));
+                const resSnippet = escapeHtml((item.resultTextPreview || '').slice(0, 4000));
+                previewModalBody.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">До (${item.originalExt.toUpperCase()})</span>
+                            <pre class="bg-white border border-slate-200 rounded-2xl p-4 text-xs font-mono text-slate-700 overflow-auto max-h-80 whitespace-pre-wrap break-words">${origSnippet}</pre>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-2">Після (${item.targetFormat.toUpperCase()})</span>
+                            <pre class="bg-white border border-brand-200 rounded-2xl p-4 text-xs font-mono text-slate-800 overflow-auto max-h-80 whitespace-pre-wrap break-words">${resSnippet}</pre>
+                        </div>
+                    </div>
+                `;
+            }
+
+            previewModal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        const closePreview = () => previewModal.classList.add('hidden');
+        document.getElementById('closePreviewModal').addEventListener('click', closePreview);
+        document.getElementById('closePreviewModalBtn').addEventListener('click', closePreview);
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) closePreview();
+        });
+    </script>
+</body>
+</html>
